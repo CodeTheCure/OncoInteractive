@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Receptor docking — OncoInteractive</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b0c0b'/><path d='M16 5.5 25.5 11v10L16 26.5 6.5 21V11z' fill='none' stroke='%238fd27a' stroke-width='2'/><circle cx='16' cy='16' r='3.4' fill='%238fd27a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+:root{
+  --fig-label:rgb(242 244 241 / .42);
+  --fig-mem:rgb(242 244 241 / .16);
+  --fig-edge:#8a928b;
+  --fig-pocket:#a2aba2;
+}
+.app{height:100dvh;display:grid;grid-template-rows:64px minmax(0,1fr)}
+
+/* ── step control ────────────────────────────────── */
+.steps{
+  position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+  gap:2px;width:min(100%,640px);margin-inline:auto;padding:4px;
+  border-radius:14px;background:var(--track);
+}
+.step{
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;padding-inline:10px;border-radius:10px;
+  color:var(--ink-muted);font-family:var(--ff-display);font-size:13.5px;font-weight:500;
+  letter-spacing:-.005em;white-space:nowrap;
+  transition:color 160ms var(--ease);
+}
+.step .n{font-size:11px;font-weight:500;opacity:.64;font-variant-numeric:tabular-nums}
+.step[aria-current="step"]{color:var(--ink)}
+.step:active{transform:scale(.985)}
+@media (hover:hover){.step:hover{color:var(--ink)}}
+.step-thumb{
+  position:absolute;top:4px;left:0;height:calc(100% - 8px);width:0;border-radius:10px;
+  background:var(--surface-4);box-shadow:var(--shadow-thumb);pointer-events:none;
+  transition:transform 320ms var(--ease),width 320ms var(--ease);
+}
+
+/* ── next-step cue ───────────────────────────────── */
+.next-cue{
+  position:fixed;z-index:40;width:26px;height:26px;pointer-events:none;
+  color:var(--accent);filter:drop-shadow(0 3px 12px rgb(0 0 0 / .7));
+  opacity:0;transition:opacity 220ms var(--ease);
+}
+.next-cue.on{opacity:1}
+.next-cue svg{display:block;width:100%;height:100%;animation:cue 1.05s var(--ease) infinite}
+@keyframes cue{
+  0%,100%{transform:translateY(1px);opacity:.5}
+  50%{transform:translateY(-5px);opacity:1}
+}
+@media (prefers-reduced-motion:reduce){
+  .next-cue svg{animation:none;opacity:1;transform:none}
+}
+
+/* ── main ────────────────────────────────────────── */
+.main{
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(316px,27vw,392px);
+  gap:clamp(22px,3vw,40px);min-height:0;
+  padding:0 clamp(16px,4vw,40px) clamp(14px,2.4vw,28px);
+}
+
+/* ── figure ──────────────────────────────────────── */
+.figure{
+  display:flex;flex-direction:column;min-height:0;
+  padding:22px clamp(14px,1.8vw,24px) 18px;
+  background:var(--surface-1);border-radius:var(--r-panel);
+}
+.figure-head{flex:none;margin-bottom:18px}
+.fig-title{
+  margin-top:10px;
+  font-family:var(--ff-display);font-size:clamp(23px,2.25vw,33px);font-weight:400;
+  line-height:1.1;letter-spacing:-.04em;text-wrap:balance;
+}
+.fig-lede{
+  margin-top:12px;max-width:62ch;color:var(--ink-muted);
+  font-size:15.5px;line-height:1.6;text-wrap:pretty;
+}
+.screen{
+  flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;
+  background:var(--bg);border-radius:var(--r-card);padding:4px;
+}
+.screen svg{display:block;width:100%;height:100%}
+.screen > svg{animation:materialize 320ms var(--ease) both}
+
+.figure-foot{
+  flex:none;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding-top:16px;
+}
+.hint{color:var(--ink-muted);font-size:14px;line-height:1.45;text-wrap:pretty}
+.legend{margin-left:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.lg{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-muted)}
+.lg i{width:8px;height:8px;border-radius:50%;display:block;flex:none}
+
+/* ── rail ────────────────────────────────────────── */
+.rail{
+  display:flex;flex-direction:column;gap:22px;min-width:0;min-height:0;overflow:auto;
+  padding:6px 4px 4px 0;scrollbar-width:thin;scrollbar-color:var(--surface-3) transparent;
+}
+.rail-block{padding-top:20px;border-top:1px solid var(--hairline)}
+.rail-block:first-child{padding-top:0;border-top:0}
+.rail-h{
+  font-family:var(--ff-display);font-size:11.5px;font-weight:500;
+  letter-spacing:.1em;color:var(--ink-faint);margin-bottom:10px;
+}
+.short{color:var(--ink);font-size:15.5px;line-height:1.5;text-wrap:pretty}
+.rows{display:flex;flex-direction:column}
+.row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+  padding:9px 0;border-top:1px solid var(--hairline);font-size:14px;
+}
+.row:first-child{border-top:0;padding-top:0}
+.row-k{color:var(--ink-muted)}
+.row-v{
+  font-family:var(--ff-display);font-weight:500;letter-spacing:-.005em;
+  font-variant-numeric:tabular-nums;color:var(--ink);
+}
+.row-v.ok{color:var(--accent)}
+.row-v.bad{color:var(--danger)}
+.row-v.warn{color:var(--warn)}
+.row-v.idle{color:var(--ink-muted)}
+
+/* ── disclosure ──────────────────────────────────── */
+.rail-block--more{padding-top:0;border-top:0}
+.more{background:var(--surface-1);border-radius:var(--r-card);overflow:hidden;
+  transition:background-color 200ms var(--ease)}
+.more[open]{background:var(--surface-2)}
+.more summary{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:48px;padding:0 16px;list-style:none;cursor:pointer;
+  font-family:var(--ff-display);font-size:13.5px;font-weight:500;
+  letter-spacing:-.005em;color:var(--ink-muted);
+}
+.more summary::-webkit-details-marker{display:none}
+.more[open] summary{color:var(--ink)}
+.more summary svg{width:15px;height:15px;flex:none;transition:transform 200ms var(--ease)}
+.more[open] summary svg{transform:rotate(45deg)}
+.more-body{padding:2px 16px 16px}
+.more-body ul{display:flex;flex-direction:column;gap:10px}
+.more-body li{
+  position:relative;padding-left:12px;color:var(--ink-muted);
+  font-size:13.5px;line-height:1.5;text-wrap:pretty;
+}
+.more-body li::before{
+  content:"";position:absolute;left:0;top:.66em;width:4px;height:1px;
+  background:var(--hairline-strong);
+}
+.rail-note{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline);
+  color:var(--ink-muted);font-size:13.5px;line-height:1.5}
+.fine{margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--ink-faint)}
+
+/* ── figure type ─────────────────────────────────── */
+.screen text{font-family:var(--ff-display)}
+.ann{font-size:10.5px;fill:var(--fig-label)}
+.ann.warm{fill:rgb(143 210 122 / .88)}
+.ann.alarm{fill:rgb(255 107 138 / .9)}
+.ann.ink{fill:var(--ink-muted)}
+.tick{font-size:11px;fill:var(--fig-label);font-variant-numeric:tabular-nums}
+
+.screen [role="button"],.screen [role="slider"]{outline:none}
+.screen .focus-ring{opacity:0;transition:opacity .15s ease}
+.screen [role="button"]:focus-visible .focus-ring,
+.screen [role="slider"]:focus-visible .focus-ring{opacity:1}
+.screen [role="button"]:hover{opacity:.94}
+
+/* ── completion overlay ──────────────────────────── */
+.finish{
+  position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;
+  background:rgb(6 7 7 / .74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+  opacity:0;transition:opacity 280ms var(--ease);
+}
+.finish[hidden]{display:none}
+.finish.on{opacity:1}
+.finish-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.finish-card{
+  position:relative;z-index:2;max-width:430px;width:100%;
+  padding:30px 30px 26px;background:var(--surface-2);
+  border-radius:var(--r-panel);box-shadow:var(--shadow-panel,0 30px 80px rgb(0 0 0 / .55));
+  transform:translateY(10px) scale(.985);transition:transform 320ms var(--ease);
+}
+.finish.on .finish-card{transform:none}
+.finish-card h2{
+  margin-top:10px;font-family:var(--ff-display);font-size:30px;font-weight:400;
+  line-height:1.08;letter-spacing:-.04em;text-wrap:balance;
+}
+.finish-lede{margin-top:14px;color:var(--ink-muted);font-size:15px;line-height:1.55;text-wrap:pretty}
+.finish-actions{display:flex;align-items:center;gap:10px;margin-top:22px}
+.finish .fine{margin-top:16px}
+
+/* ── responsive ──────────────────────────────────── */
+@media (max-width:1080px){
+  .app{height:auto;min-height:100dvh;grid-template-rows:auto minmax(0,1fr)}
+  .topbar{flex-wrap:wrap;padding-block:14px;gap:12px 16px}
+  .steps{order:3;width:100%;margin-inline:0;overflow:auto}
+  .main{grid-template-columns:minmax(0,1fr);gap:28px;padding-bottom:32px}
+  .figure{padding:20px 20px 16px}
+  .screen{flex:none;aspect-ratio:1.9;height:auto}
+  .rail{overflow:visible;padding:0}
+}
+@media (max-width:760px){
+  .brand b{font-size:15.5px}
+  .step{min-height:42px;font-size:12px;padding-inline:6px;gap:5px}
+  .step .n{display:none}
+  .figure-head{margin-bottom:14px}
+  .fig-title{font-size:23px;letter-spacing:-.03em}
+  .fig-lede{font-size:14.5px;line-height:1.55}
+  .figure-foot{flex-direction:column;align-items:stretch;gap:12px}
+  .btn{width:100%}
+  .finish-actions{flex-direction:column;align-items:stretch}
+  .finish-actions .ghost{width:100%;justify-content:center}
+  .finish-card{padding:26px 22px 22px;border-radius:18px}
+  .legend{margin-left:0;gap:14px}
+}
+@media (max-width:640px){
+  .screen .ann:not(.tl){display:none}
+  .screen line.leader{display:none}
+  .screen .tick{font-size:24px}
+  .screen .tip{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="OncoInteractive — all labs">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M16 2.8 27.4 9.4v13.2L16 29.2 4.6 22.6V9.4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="16" cy="16" r="8.2" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3.4" opacity=".55"/>
+        <circle cx="16" cy="16" r="4.2" fill="currentColor"/>
+      </svg>
+      <b>OncoInteractive</b>
+    </a>
+    <nav class="steps" id="tabs" aria-label="Story steps"></nav>
+    <div class="topbar-actions">
+      <a class="ghost" href="index.html">All labs</a>
+      <button class="ghost" id="reset" type="button">Restart</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="figure" aria-labelledby="title">
+      <div class="figure-head">
+        <p class="kicker" id="kicker"></p>
+        <h1 class="fig-title" id="title"></h1>
+        <p class="fig-lede" id="lede" aria-live="polite"></p>
+      </div>
+      <div class="screen" id="stage"></div>
+      <div class="figure-foot">
+        <button class="btn" id="action" type="button">
+          <span id="actionLabel">Dock the ligand</span>
+          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <p class="hint" id="hint"></p>
+        <div class="legend" id="legend"></div>
+      </div>
+    </section>
+
+    <aside class="rail" aria-label="Context and readout">
+      <section class="rail-block">
+        <h2 class="rail-h">In short</h2>
+        <p class="short" id="short"></p>
+      </section>
+      <section class="rail-block">
+        <h2 class="rail-h">At a glance</h2>
+        <div class="rows" id="rows"></div>
+      </section>
+      <section class="rail-block rail-block--more">
+        <details class="more" id="more">
+          <summary>
+            <span>More detail</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </summary>
+          <div class="more-body">
+            <ul id="facts"></ul>
+            <p class="rail-note" id="note"></p>
+            <p class="fine">Illustrative schematic, not patient data</p>
+          </div>
+        </details>
+      </section>
+    </aside>
+  </main>
+</div>
+<div class="finish" id="finish" hidden>
+  <canvas class="finish-canvas" id="confetti" aria-hidden="true"></canvas>
+  <div class="finish-card" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+    <p class="kicker">Lab complete</p>
+    <h2 id="finish-title">You followed it end to end.</h2>
+    <p class="finish-lede">A drug that fits, one letter of DNA that changes its target, and the
+      blood test that shows the response fading. That is the loop many targeted treatments
+      run into.</p>
+    <div class="finish-actions">
+      <a class="btn" href="index.html">Back to all labs
+        <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <button class="ghost" id="again" type="button">Run it again</button>
+    </div>
+    <p class="fine">Illustrative schematic, not patient data</p>
+  </div>
+</div>
+<div class="grain" aria-hidden="true"></div>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const NS="http://www.w3.org/2000/svg";
+const mk=(n,a={})=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e;};
+const RED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const W=1200,CX=600,MEM=566;
+
+const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const C={
+  ink:css("--ink"), muted:css("--ink-muted"), faint:css("--ink-faint"),
+  struct:"#9aa39b", body:"#202422", bodyEdge:css("--fig-edge")||"#8a928b",
+  pocket:css("--bg"), pocketEdge:"#a2aba2",
+  ligand:css("--accent"), alarm:css("--danger"), ok:css("--accent"),
+  surface3:css("--surface-3"),
+  grid:"rgb(242 244 241 / .055)", hair:"rgb(242 244 241 / .13)",
+  mem:css("--fig-mem")||"rgb(242 244 241 / .16)", soft:"rgb(242 244 241 / .26)",
+  crease:"rgb(242 244 241 / .09)"
+};
+
+/* ── scene copy ──────────────────────────────────── */
+const SCENES=[
+  {
+    label:"Target",
+    titleA:"A lock on the", titleB:"cancer cell",
+    lede:"Some cancer cells grow because a protein on their surface keeps sending a 'replicate' signal. A targeted drug switches that signal off by sitting in a groove on the protein and preventing it from replicating.",
+    short:"The drug can only switch off the cell's grow signal if it fits the groove on the protein exactly.",
+    action:"Attach the drug", done:"Drug attached",
+    hint:"Click the drug molecule, or use the button.",
+    legend:[[C.struct,"the protein"],[C.ligand,"the drug"],[C.pocketEdge,"the groove"]],
+    facts:[
+      "The groove is part of the protein's folded shape, not a hole cut into it.",
+      "The fit depends on the shape, and on weak bonds at the edge.",
+      "A blocked protein cannot pass its grow signal along."
+    ],
+    rows:[
+      {k:"Drug fit", v:"snug", tone:"ok"},
+      {k:"Gene", v:"no changes", tone:"idle"},
+      {k:"Drug", v:"not attached", tone:"idle"}
+    ],
+    note:"Fit is everything: a snug groove holds, a loose one lets go."
+  },
+  {
+    label:"DNA",
+    titleA:"One letter, out of", titleB:"three billion",
+    lede:"The instructions for that protein are written in DNA, letter by letter. Held under a very powerful microscope, a point mutation is easier to see: one letter of the code is swapped for another.",
+    short:"A point mutation is one letter of DNA swapped for a different one.",
+    action:"Look at one letter", done:"Letter swapped",
+    hint:"Click the magnifying glass, or use the button.",
+    legend:[[C.ink,"DNA"],[C.ligand,"one letter pair"],[C.alarm,"the swap"]],
+    facts:[
+      "DNA is read as four letters: A, C, G and T.",
+      "A point mutation changes one letter and leaves the rest alone.",
+      "Most such changes do nothing; a few change the protein built from that gene."
+    ],
+    rows:[
+      {k:"DNA letter", v:"normal", tone:"idle"},
+      {k:"Protein", v:"normal", tone:"idle"},
+      {k:"Effect", v:"none yet", tone:"idle"}
+    ],
+    note:"This is the same event as the next step, seen one level deeper."
+  },
+  {
+    label:"Mutation",
+    titleA:"One swap", titleB:"changes the shape",
+    lede:"When the cell reads that letter, it puts a different building block into the protein. One piece at the edge of the groove is now the wrong shape; everything else is the same.",
+    short:"The changed letter makes one piece of the groove different, so the drug no longer matches it.",
+    action:"Swap the building block", done:"Building block swapped",
+    hint:"Click the highlighted piece at the edge of the groove.",
+    legend:[[C.struct,"the protein"],[C.ligand,"changed piece"],[C.pocketEdge,"the groove"]],
+    facts:[
+      "Letter changes happen at random as a tumour grows.",
+      "Only changes right at the groove alter how a drug fits.",
+      "Nothing looks different until a drug is tried."
+    ],
+    rows:[
+      {k:"Drug fit", v:"still snug", tone:"ok"},
+      {k:"Gene", v:"one letter changed", tone:"warn"},
+      {k:"Groove", v:"original", tone:"idle"}
+    ],
+    note:"One letter in DNA becomes one changed piece in the protein."
+  },
+  {
+    label:"Resistance",
+    titleA:"The drug arrives.", titleB:"Nothing happens.",
+    lede:"Treatment kills the cells that depend on that signal, so the changed ones survive and multiply. The drug still reaches the groove, but it no longer holds on.",
+    short:"The cells that changed survive treatment and grow, so the drug stops working.",
+    action:"Send the drug in", done:"Drug bounced off",
+    hint:"Click the drug and watch it fail to attach.",
+    legend:[[C.struct,"changed protein"],[C.ligand,"the drug"],[C.alarm,"the changed piece"]],
+    facts:[
+      "Treatment selects the cells that were already different.",
+      "A changed groove surface means weaker binding.",
+      "No binding means no switching off, and the cell keeps dividing."
+    ],
+    rows:[
+      {k:"Drug fit", v:"no longer fits", tone:"bad"},
+      {k:"Gene", v:"changed", tone:"warn"},
+      {k:"Drug", v:"on its way", tone:"warn"}
+    ],
+    note:"On-target resistance: the drug is present, the target itself changed."
+  },
+  {
+    label:"Detection",
+    titleA:"The change shows up", titleB:"in a blood test",
+    lede:"Tumour DNA leaks into the blood, and a blood test can measure it. The level falls while treatment works, then rises again, often weeks before a scan shows the cancer growing.",
+    short:"A blood test can show the cancer shrinking, then coming back.",
+    action:"Jump to month 18", done:"Month 18 reached",
+    hint:"Drag the slider across 18 months of blood tests.",
+    legend:[[C.ink,"tumour DNA in blood"],[C.alarm,"detection threshold"],[C.muted,"blood test"]],
+    facts:[
+      "ctDNA is tumour DNA floating in the bloodstream.",
+      "The lowest point is the best response on the curve.",
+      "A steady rise from that low usually comes before a scan changes."
+    ],
+    rows:[
+      {k:"Months", v:"0.0 m", tone:"idle"},
+      {k:"Tumour DNA", v:"0.93", tone:"warn"},
+      {k:"Trend", v:"high at start", tone:"bad"}
+    ],
+    note:"Schematic curve. Real results vary by cancer type and test."
+  }
+];
+
+/* ── chrome ──────────────────────────────────────── */
+const stage=$("#stage"), actBtn=$("#action"), actLabel=$("#actionLabel");
+let cur=-1, primaryAction=null, rowEls=[];
+
+const tabs=$("#tabs");
+SCENES.forEach((s,i)=>{
+  const b=document.createElement("button");
+  b.type="button"; b.className="step";
+  b.innerHTML=`<span class="n">${i+1}</span><span>${s.label}</span>`;
+  b.addEventListener("click",()=>go(i));
+  tabs.appendChild(b);
+});
+const tabBtns=[...tabs.querySelectorAll(".step")];
+const thumb=document.createElement("span");
+thumb.className="step-thumb"; thumb.setAttribute("aria-hidden","true");
+tabs.appendChild(thumb);
+
+function moveThumb(){
+  const b=tabBtns[cur];
+  if(!b||!b.offsetWidth) return;
+  thumb.style.width=b.offsetWidth+"px";
+  thumb.style.transform=`translateX(${b.offsetLeft}px)`;
+}
+
+/* flashing arrow that points at the next step once a step is finished */
+const cue=document.createElement("div");
+cue.className="next-cue";
+cue.setAttribute("aria-hidden","true");
+cue.innerHTML=`<svg viewBox="0 0 24 24" fill="none">`+
+  `<path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" stroke="currentColor" stroke-width="2.2"`+
+  ` stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+document.body.appendChild(cue);
+function placeCue(){
+  const b=tabBtns[cur+1];
+  if(!b) return;
+  const r=b.getBoundingClientRect();
+  cue.style.left=(r.left+r.width/2-13)+"px";
+  cue.style.top=(r.bottom+11)+"px";
+}
+function showCue(){
+  if(cur>=SCENES.length-1) return;
+  placeCue();
+  cue.classList.add("on");
+}
+function hideCue(){ cue.classList.remove("on"); }
+
+addEventListener("resize",()=>{ moveThumb(); if(cue.classList.contains("on")) placeCue(); });
+addEventListener("scroll",()=>{ if(cue.classList.contains("on")) placeCue(); },{passive:true});
+
+function renderRows(rows){
+  const host=$("#rows"); host.innerHTML="";
+  rowEls=rows.map(r=>{
+    const d=document.createElement("div");
+    d.className="row";
+    d.innerHTML=`<span class="row-k">${r.k}</span>`+
+      `<span class="row-v ${r.tone||"idle"}">${r.v}</span>`;
+    host.appendChild(d);
+    return d.querySelector(".row-v");
+  });
+}
+function patchRow(i,o){
+  const el=rowEls[i]; if(!el) return;
+  el.className="row-v "+(o.tone||"idle");
+  if(o.v!==undefined) el.textContent=o.v;
+}
+const setHint=t=>{ $("#hint").textContent=t; };
+function renderLegend(items){
+  $("#legend").innerHTML=items.map(([c,t])=>`<span class="lg">`+
+    `<i style="background:${c}"></i>${t}</span>`).join("");
+}
+function finish(){
+  primaryAction=null;
+  actBtn.disabled=true;
+  actLabel.textContent=SCENES[cur].done;
+  showCue();
+}
+
+/* ── completion overlay + confetti ───────────────── */
+const finishEl=$("#finish");
+let labDone=false;
+
+function confettiBurst(dur){
+  const cv=$("#confetti"), ctx=cv.getContext("2d");
+  const dpr=Math.min(2,devicePixelRatio||1);
+  const fit=()=>{ cv.width=innerWidth*dpr; cv.height=innerHeight*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0); };
+  fit();
+  const cols=[C.ligand,C.alarm,css("--warn"),css("--focus"),"#e9e4d8","#b9d8ff"];
+  const parts=[];
+  for(let i=0;i<150;i++){
+    const a=-Math.PI/2+(Math.random()-.5)*2.3, sp=5+Math.random()*9;
+    parts.push({
+      x:innerWidth/2+(Math.random()-.5)*280, y:innerHeight*.56,
+      vx:Math.cos(a)*sp*1.5, vy:Math.sin(a)*sp,
+      w:4+Math.random()*5, h:7+Math.random()*7,
+      r:Math.random()*6.3, vr:(Math.random()-.5)*.5,
+      c:cols[i%cols.length]
+    });
+  }
+  const t0=performance.now();
+  (function frame(now){
+    const k=(now-t0)/dur;
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    parts.forEach(p=>{
+      p.vy+=.26; p.vx*=.994; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr;
+      ctx.save();
+      ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.globalAlpha=Math.max(0,Math.min(1,(1-k)*1.5));
+      ctx.fillStyle=p.c;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+    });
+    if(k<1) requestAnimationFrame(frame);
+    else ctx.clearRect(0,0,innerWidth,innerHeight);
+  })(performance.now());
+}
+
+function celebrate(){
+  if(labDone) return;
+  labDone=true;
+  finishEl.hidden=false;
+  requestAnimationFrame(()=>finishEl.classList.add("on"));
+  if(!RED) confettiBurst(3400);
+  setTimeout(()=>{ const b=finishEl.querySelector(".finish-actions .btn"); if(b) b.focus(); },160);
+}
+function closeFinish(){
+  finishEl.classList.remove("on");
+  finishEl.hidden=true;
+}
+$("#again").addEventListener("click",()=>{ closeFinish(); go(0); });
+finishEl.addEventListener("click",e=>{ if(e.target===finishEl) closeFinish(); });
+actBtn.addEventListener("click",()=>{ if(primaryAction) primaryAction(); });
+
+$("#reset").addEventListener("click",()=>go(0));
+document.addEventListener("keydown",e=>{
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="textarea") return;
+  if(e.target.closest && e.target.closest('[role="slider"]')) return;
+  if(e.key==="Escape" && !finishEl.hidden){ closeFinish(); return; }
+  if(e.key==="ArrowRight") go(cur+1);
+  if(e.key==="ArrowLeft") go(cur-1);
+});
+
+/* ── receptor figure ─────────────────────────────── */
+/* Silhouette: an irregular, lobed outline instead of a smooth cloud. The path
+   starts and ends at the two pocket rim points, so the membrane face opens
+   into the pocket without a drawn lid. */
+const BODY=[
+  [492,241],[520,250],[560,256],[600,258],[640,256],[664,252],
+  [682,263],[700,278],[719,297],[743,321],[765,347],[783,373],[797,401],[805,431],
+  [799,461],[785,491],[763,519],[735,541],[699,557],[665,567],[623,573],[581,573],
+  [539,569],[499,563],[463,555],[431,543],[403,525],[381,503],[367,479],[380,459],
+  [366,435],[363,409],[377,395],[379,371],[391,344],[410,329],[402,305],[422,275],[452,251]
+];
+function smooth(pts,closed){
+  const n=pts.length, at=i=>pts[((i%n)+n)%n];
+  let d=`M${pts[0][0]} ${pts[0][1]}`;
+  const last=closed?n:n-1;
+  for(let i=0;i<last;i++){
+    const p0=closed?at(i-1):(pts[i-1]||pts[i]), p1=at(i), p2=at(i+1), p3=closed?at(i+2):(pts[i+2]||p2);
+    const c1x=p1[0]+(p2[0]-p0[0])/6, c1y=p1[1]+(p2[1]-p0[1])/6;
+    const c2x=p2[0]-(p3[0]-p1[0])/6, c2y=p2[1]-(p3[1]-p1[1])/6;
+    d+=` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2[0]} ${p2[1]}`;
+  }
+  return d+(closed?" Z":"");
+}
+const M1=smooth(BODY,true);
+
+/* Both pockets share a command structure, so animating d morphs cleanly. */
+const P_OPEN="M528 252 C524 268 532 282 548 292 C560 300 572 304 584 316"+
+  " C598 328 618 328 630 318 C642 308 646 292 652 280 C658 268 662 258 664 250";
+const P_MUT ="M528 252 C518 274 530 296 552 302 C572 308 576 322 594 328"+
+  " C616 336 636 324 642 304 C648 284 634 270 644 258 C652 250 660 247 664 250";
+const LIP_OPEN="M524 251 C558 258 600 260 640 256";
+const LIP_MUT ="M524 251 C550 260 588 266 624 258";
+
+/* Abstract surface marks: short, irregular, deliberately not parallel. */
+const MARKS=[
+  "M418 337 c18 -7 34 -5 45 4","M471 301 c13 7 21 17 23 29","M392 402 c21 -11 40 -7 52 6",
+  "M449 431 c11 14 15 28 9 42","M521 471 c26 -9 48 -3 62 11","M590 521 c20 -10 40 -8 56 4",
+  "M661 471 c18 10 26 24 21 40","M701 401 c16 -12 36 -14 50 -4","M757 441 c8 14 8 28 2 40",
+  "M641 341 c12 6 22 6 32 -2","M471 541 c18 6 34 6 48 -2","M541 381 c10 10 12 22 6 34",
+  "M410 470 c14 -4 26 0 34 10","M690 350 c10 -6 22 -6 32 2","M745 490 c12 4 20 12 22 22",
+  "M414 370 c9 5 13 14 10 24","M556 340 c16 -4 30 0 38 10","M636 440 c8 -9 20 -12 31 -7",
+  "M486 500 c12 -8 27 -7 37 3","M726 386 c9 8 12 19 8 29","M394 448 c10 2 17 9 19 19"
+];
+const SPECKS=[[436,368],[503,336],[560,382],[612,412],[672,432],[716,466],[760,418],
+  [404,440],[458,494],[534,436],[596,468],[648,520],[700,506],[772,460],[498,540],
+  [558,548],[424,514],[790,404]];
+
+function protein(mutated){
+  const s=mk("svg",{viewBox:"285 190 700 410",role:"img"});
+  const t=mk("title");
+  t.textContent=mutated
+    ? "A mutant receptor in the plasma membrane; its binding pocket is reshaped"
+    : "A receptor protein in the plasma membrane with an open binding pocket";
+  s.appendChild(t);
+
+  const defs=mk("defs");
+  const bodyG=mk("radialGradient",{id:"bodyG",cx:"34%",cy:"24%",r:"84%"});
+  [["0%","#2b302d"],["42%","#222624"],["74%","#191c1a"],["100%","#111312"]].forEach(([o,c])=>{
+    bodyG.appendChild(mk("stop",{offset:o,"stop-color":c}));
+  });
+  defs.appendChild(bodyG);
+
+  const light=mk("radialGradient",{id:"bodyLight"});
+  light.appendChild(mk("stop",{offset:"0%","stop-color":"rgb(255 255 255 / .07)"}));
+  light.appendChild(mk("stop",{offset:"100%","stop-color":"rgb(255 255 255 / 0)"}));
+  defs.appendChild(light);
+
+  const shade=mk("radialGradient",{id:"bodyShade"});
+  shade.appendChild(mk("stop",{offset:"0%","stop-color":"rgb(0 0 0 / .42)"}));
+  shade.appendChild(mk("stop",{offset:"100%","stop-color":"rgb(0 0 0 / 0)"}));
+  defs.appendChild(shade);
+
+  /* A hollow, not a hole: the shadow ramps in from the lip, so there is no cut line. */
+  const cav=mk("linearGradient",{id:"cavity",x1:"0.18",y1:"0.05",x2:"0.4",y2:"1"});
+  [
+    ["0%","rgb(6 7 7 / 0)"],
+    ["26%","rgb(6 7 7 / .42)"],
+    ["58%","rgb(5 6 6 / .82)"],
+    ["100%","rgb(3 4 4 / .96)"]
+  ].forEach(([o,c])=>{
+    cav.appendChild(mk("stop",{offset:o,"stop-color":c}));
+  });
+  defs.appendChild(cav);
+
+  const lipG=mk("linearGradient",{id:"lip",x1:"0",y1:"0",x2:"0",y2:"1"});
+  lipG.appendChild(mk("stop",{offset:"0%","stop-color":"rgb(242 244 241 / .55)"}));
+  lipG.appendChild(mk("stop",{offset:"100%","stop-color":"rgb(242 244 241 / .06)"}));
+  defs.appendChild(lipG);
+
+  const edgeG=mk("linearGradient",{id:"edge",x1:"0.1",y1:"0",x2:"0.7",y2:"1"});
+  [["0%","#aab3ac"],["48%","#8b938c"],["100%","#5d665f"]].forEach(([o,c])=>{
+    edgeG.appendChild(mk("stop",{offset:o,"stop-color":c}));
+  });
+  defs.appendChild(edgeG);
+
+  const clip=mk("clipPath",{id:"bodyClip"});
+  clip.appendChild(mk("path",{d:M1}));
+  defs.appendChild(clip);
+  s.appendChild(defs);
+
+  /* body */
+  s.appendChild(mk("path",{d:M1,fill:"url(#bodyG)",stroke:"url(#edge)",
+    "stroke-width":1.5,"stroke-linejoin":"round"}));
+
+  /* shading and surface texture, clipped to the silhouette */
+  const inner=mk("g",{"clip-path":"url(#bodyClip)"});
+  inner.appendChild(mk("ellipse",{cx:452,cy:300,rx:248,ry:186,fill:"url(#bodyLight)"}));
+  inner.appendChild(mk("ellipse",{cx:762,cy:512,rx:160,ry:120,fill:"url(#bodyShade)"}));
+  MARKS.forEach((d,i)=>{
+    inner.appendChild(mk("path",{d,fill:"none",stroke:C.crease,
+      "stroke-width":i%3?1.6:1,"stroke-linecap":"round"}));
+  });
+  SPECKS.forEach(([x,y])=>{
+    inner.appendChild(mk("circle",{cx:x,cy:y,r:1.1,fill:"rgb(242 244 241 / .07)"}));
+  });
+  s.appendChild(inner);
+
+  /* membrane: a lipid bilayer, two rows of heads with paired tails, drawn over
+     the protein's base so the protein reads as sitting through it */
+  const band=mk("g");
+  band.appendChild(mk("rect",{x:285,y:MEM-22,width:700,height:54,fill:"#0f1211"}));
+  band.appendChild(mk("line",{x1:285,y1:MEM-22,x2:985,y2:MEM-22,stroke:"rgb(242 244 241 / .13)"}));
+  band.appendChild(mk("line",{x1:285,y1:MEM+32,x2:985,y2:MEM+32,stroke:"rgb(242 244 241 / .09)"}));
+
+  const jitter=n=>{ const v=Math.sin(n*127.1+43.7)*43758.5453; return v-Math.floor(v); };
+  const lipid=(x,headY,dir,seed)=>{
+    const hm=1.6+jitter(seed)*1.6;
+    [-3.1,3.1].forEach((off,k)=>{
+      const tip=off+(jitter(seed+k*7)-.5)*4.2;
+      const len=hm*7+jitter(seed+k*13)*2.4;
+      band.appendChild(mk("path",{
+        d:`M${(x+off).toFixed(1)} ${(headY+dir*3).toFixed(1)} `+
+          `q${(off*.35).toFixed(1)} ${(dir*len*.55).toFixed(1)} ${tip.toFixed(1)} ${(dir*len).toFixed(1)}`,
+        fill:"none",stroke:"rgb(242 244 241 / .145)","stroke-width":1.05,"stroke-linecap":"round"
+      }));
+    });
+    band.appendChild(mk("circle",{cx:x,cy:headY.toFixed(1),r:3.1,
+      fill:"rgb(242 244 241 / .14)",stroke:"rgb(242 244 241 / .3)","stroke-width":.7}));
+  };
+  let n=0;
+  for(let x=291;x<986;x+=14.6){
+    const wob=Math.sin(x/53)*1.7;
+    lipid(x,MEM-13+wob,1,n++);
+    lipid(x+7.3,MEM+23-wob,-1,n++);
+  }
+  s.appendChild(band);
+
+  /* pocket: a hollow under the surface, clipped to the silhouette */
+  const pocket=mk("g",{"clip-path":"url(#bodyClip)"});
+  pocket.appendChild(mk("path",{id:"pk",d:mutated?P_MUT:P_OPEN,fill:"url(#cavity)",
+    stroke:mutated?C.alarm:"none","stroke-width":1.2,
+    "stroke-linejoin":"round","stroke-linecap":"round"}));
+  pocket.appendChild(mk("path",{id:"lipL",d:"M528 252 C526 266 531 278 542 288",fill:"none",
+    stroke:mutated?"none":"rgb(242 244 241 / .2)","stroke-width":1.8,"stroke-linecap":"round"}));
+  pocket.appendChild(mk("path",{id:"lipR",d:"M664 252 C660 264 654 276 646 286",fill:"none",
+    stroke:mutated?"none":"rgb(242 244 241 / .1)","stroke-width":1.2,"stroke-linecap":"round"}));
+  s.appendChild(pocket);
+
+  /* the near lip catches light where the surface rolls into the hollow */
+  s.appendChild(mk("path",{id:"lipTop",d:mutated?LIP_MUT:LIP_OPEN,fill:"none",
+    stroke:"rgb(242 244 241 / .34)","stroke-width":1.6,"stroke-linecap":"round"}));
+
+  /* residues lining the pocket rim */
+  [[544,268],[558,300],[634,301],[649,271]].forEach(([x,y],i)=>{
+    s.appendChild(mk("circle",{id:"res"+i,cx:x,cy:y,r:2.4,fill:C.soft}));
+  });
+
+  /* glycans: branched chains on the outer surface */
+  const gly=mk("g",{fill:"none",stroke:C.soft,"stroke-width":1.5});
+  const chain=(d,nodes)=>{
+    gly.appendChild(mk("path",{d}));
+    nodes.forEach(([x,y])=>gly.appendChild(mk("circle",{cx:x,cy:y,r:3.1,stroke:C.soft,fill:"none"})));
+  };
+  chain("M800 391 l16 7 l18 -5 l16 7",[[816,398],[834,393],[850,400]]);
+  chain("M806 424 l18 3 l16 -8 l14 5",[[824,427],[840,419],[854,424]]);
+  chain("M834 393 l5 -13 l12 -3",[[851,377]]);
+  s.appendChild(gly);
+
+  /* annotations */
+  const ann=(x,y,txt,cls,anchor="middle")=>{
+    const el=mk("text",{x,y,class:"ann "+cls,"text-anchor":anchor});
+    el.textContent=txt; s.appendChild(el);
+  };
+  const leader=(x1,y1,x2,y2)=>s.appendChild(mk("line",{x1,y1,x2,y2,class:"leader",
+    stroke:"rgb(242 244 241 / .26)","stroke-dasharray":"2 4"}));
+
+  ann(600,212,mutated?"changed groove":"the groove",mutated?"alarm":"");
+  leader(600,222,600,246);
+  ann(300,536,"cell membrane","","start");
+  ann(900,420,"glycans","","start");
+
+  if(mutated){
+    s.appendChild(mk("circle",{cx:618,cy:316,r:6,fill:"none",stroke:C.alarm,"stroke-width":1.4}));
+    s.appendChild(mk("circle",{cx:618,cy:316,r:2.4,fill:C.alarm}));
+  }
+
+  return s;
+}
+
+/* ── motion helpers ──────────────────────────────── */
+const EASE={
+  glide:k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,
+  out:k=>1-Math.pow(1-k,3),
+  in:k=>k*k*k
+};
+function tweenAlong(el,pathEl,dur,ease,rotFrom,rotTo,done){
+  const len=pathEl.getTotalLength();
+  const t0=performance.now();
+  (function frame(now){
+    const k=Math.min(1,(now-t0)/dur);
+    const e=ease(k);
+    const p=pathEl.getPointAtLength(len*e);
+    const r=rotFrom+(rotTo-rotFrom)*e;
+    el.setAttribute("transform",`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${r.toFixed(2)})`);
+    if(k<1) requestAnimationFrame(frame);
+    else if(done) done();
+  })(performance.now());
+}
+function shake(el,cx,cy,rot,dur,amp,onDone){
+  const t0=performance.now();
+  (function frame(now){
+    const k=Math.min(1,(now-t0)/dur);
+    const a=amp*(1-k*k);
+    const dx=(Math.sin(k*Math.PI*13)+.5*Math.sin(k*Math.PI*29))*a;
+    const dy=(Math.cos(k*Math.PI*16)+.5*Math.cos(k*Math.PI*25))*a*.65;
+    const r=rot+Math.sin(k*Math.PI*21)*a*1.1;
+    el.setAttribute("transform",`translate(${(cx+dx).toFixed(2)} ${(cy+dy).toFixed(2)}) rotate(${r.toFixed(2)})`);
+    if(k<1) requestAnimationFrame(frame);
+    else {
+      el.setAttribute("transform",`translate(${cx} ${cy}) rotate(${rot})`);
+      if(onDone) onDone();
+    }
+  })(performance.now());
+}
+function tweenNum(dur,ease,fn,done){
+  const t0=performance.now();
+  (function frame(now){
+    const k=Math.min(1,(now-t0)/dur);
+    fn(ease(k));
+    if(k<1) requestAnimationFrame(frame);
+    else if(done) done();
+  })(performance.now());
+}
+function pulse(s,x,y){
+  const c=mk("circle",{cx:x,cy:y,r:9,fill:"none",stroke:C.ligand,"stroke-width":1.4,opacity:".6"});
+  const r=mk("animate",{attributeName:"r",from:"9",to:"30",dur:"0.75s",fill:"freeze"});
+  const o=mk("animate",{attributeName:"opacity",from:".6",to:"0",dur:"0.75s",fill:"freeze"});
+  c.append(r,o); s.appendChild(c);
+}
+
+/* ── ligand ──────────────────────────────────────── */
+const DOCK_PATH="M880 236 C842 210 792 198 744 216 C706 230 672 258 646 282";
+const DOCK_SEAT="M646 282 C634 290 620 296 602 302";
+const REPEL_PATH="M880 236 C846 214 800 204 758 220 C720 236 688 264 656 294";
+const REPEL_AWAY="M656 294 C704 330 792 410 900 486";
+
+function addDrug(s,mutated){
+  const d=mk("g",{id:"drug",tabindex:"0",role:"button",style:"cursor:pointer",
+    "aria-label":"Drug molecule. Activate to send it to the binding pocket."});
+  d.appendChild(mk("rect",{x:-58,y:-48,width:116,height:96,fill:"transparent"}));
+  const mol=mk("g",{transform:"translate(-6,8)",stroke:C.ligand,"stroke-width":1.7,
+    fill:"none","stroke-linejoin":"round","stroke-linecap":"round"});
+  mol.appendChild(mk("path",{d:"M-16 -8 L0 -18 L16 -8 L16 8 L0 18 L-16 8 Z"}));
+  mol.appendChild(mk("path",{d:"M16 -8 L26 -16 L36 0 L26 16 L16 8"}));
+  mol.appendChild(mk("line",{x1:0,y1:-18,x2:0,y2:-30}));
+  mol.appendChild(mk("line",{x1:-16,y1:8,x2:-28,y2:16}));
+  mol.appendChild(mk("line",{x1:-8,y1:-11,x2:-8,y2:11,"stroke-opacity":".4"}));
+  mol.appendChild(mk("circle",{cx:0,cy:-34,r:2.7,fill:C.ligand,stroke:"none"}));
+  mol.appendChild(mk("circle",{cx:36,cy:0,r:2.7,fill:C.ligand,stroke:"none"}));
+  d.appendChild(mol);
+  const cap=mk("text",{class:"ann",x:-4,y:46,"text-anchor":"middle"});
+  cap.textContent="ligand"; d.appendChild(cap);
+  d.appendChild(mk("rect",{class:"focus-ring",x:-64,y:-52,width:128,height:112,rx:10,
+    fill:"none",stroke:C.ligand,"stroke-width":1.2,"stroke-dasharray":"3 3"}));
+  d.setAttribute("transform","translate(880 236)");
+  s.appendChild(d);
+
+  /* the route the molecule will follow, drawn only while it travels */
+  const guide=mk("path",{id:"guide",fill:"none",
+    stroke:"rgb(242 244 241 / .3)","stroke-width":1.2,"stroke-dasharray":"2 6",
+    "stroke-linecap":"round",opacity:"0"});
+  guide.setAttribute("d",mutated?REPEL_PATH:DOCK_PATH);
+  s.appendChild(guide);
+  const seat=mk("path",{id:"seat",fill:"none",stroke:"none",d:DOCK_SEAT});
+  s.appendChild(seat);
+
+  let busy=false, done=false;
+  const fadeGuide=()=>{ guide.style.transition="opacity .5s ease"; guide.setAttribute("opacity","0"); };
+
+  const go=()=>{
+    if(busy||done) return; busy=true;
+    const pk=s.querySelector("#pk"), grp=s.querySelector("#drug");
+    grp.removeAttribute("tabindex"); grp.removeAttribute("role");
+    grp.removeAttribute("aria-label"); grp.blur();
+    const ring=grp.querySelector(".focus-ring");
+    if(ring) ring.remove();
+    grp.style.cursor="default";
+    guide.setAttribute("opacity",".55");
+    const durScale=RED?1:1;
+
+    const settleBound=()=>{
+      done=true;
+      pulse(s,600,304);
+      const tint=mk("path",{d:mutated?P_MUT:P_OPEN,fill:C.ligand,opacity:"0"});
+      tint.appendChild(mk("animate",{attributeName:"opacity",from:"0",to:".09",dur:"0.45s",fill:"freeze"}));
+      pk.parentNode.insertBefore(tint,pk.nextSibling);
+      patchRow(2,{v:"attached",tone:"ok"});
+      setHint("The drug is sitting in the groove. The grow signal is off.");
+      fadeGuide();
+      finish();
+    };
+
+    const bounceOff=()=>{
+      done=true;
+      grp.querySelectorAll("rect,path,line,text").forEach(n=>{
+        n.style.transition=`opacity ${RED?0:.4}s`; n.style.opacity=".45"; });
+      pk.appendChild(mk("animate",{attributeName:"stroke",to:C.alarm,dur:"0.4s",fill:"freeze"}));
+      patchRow(2,{v:"bounced off",tone:"bad"});
+      setHint("It touches the edge, finds nothing to hold, and slides away.");
+      fadeGuide();
+      finish();
+    };
+
+    if(RED){
+      if(mutated){ grp.setAttribute("transform","translate(900 486)"); setTimeout(bounceOff,60); }
+      else { grp.setAttribute("transform","translate(604 306)"); setTimeout(settleBound,60); }
+      return;
+    }
+
+    if(mutated){
+      tweenAlong(grp,guide,1500*durScale,EASE.glide,0,-7,()=>{
+        shake(grp,656,294,-7,760,5.5,()=>{
+          const away=mk("path",{fill:"none",stroke:"none",d:REPEL_AWAY});
+          s.appendChild(away);
+          tweenAlong(grp,away,1100,EASE.in,-7,13,()=>{ away.remove(); bounceOff(); });
+        });
+      });
+    } else {
+      tweenAlong(grp,guide,1500*durScale,EASE.glide,0,-8,()=>{
+        tweenAlong(grp,seat,420,EASE.out,-8,0,settleBound);
+      });
+    }
+  };
+  primaryAction=go;
+  d.addEventListener("click",go);
+  d.addEventListener("keydown",e=>{
+    if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); }
+  });
+}
+
+/* ── pocket residue ──────────────────────────────── */
+function addResidue(s){
+  const cx=640, cy=294;
+  const g=mk("g",{id:"site",tabindex:"0",role:"button",style:"cursor:pointer",
+    "aria-label":"Substitute this pocket residue"});
+  g.appendChild(mk("circle",{cx,cy,r:13,fill:"rgb(143 210 122 / .12)",stroke:C.ligand,
+    "stroke-width":1.4}));
+  g.appendChild(mk("circle",{cx,cy,r:3.4,fill:C.ligand}));
+  g.appendChild(mk("circle",{cx,cy,r:26,fill:"transparent"}));
+  g.appendChild(mk("circle",{class:"focus-ring",cx,cy,r:20,fill:"none",
+    stroke:C.ligand,"stroke-width":1.4,"stroke-dasharray":"3 3"}));
+  s.appendChild(g);
+
+  const tag=mk("text",{x:cx+24,y:cy+3,class:"ann"});
+  tag.textContent="residue"; s.appendChild(tag);
+
+  let done=false;
+  const fire=()=>{
+    if(done) return; done=true;
+    tag.remove();
+    g.removeAttribute("tabindex"); g.removeAttribute("role");
+    g.removeAttribute("aria-label"); g.blur();
+    g.style.transition=`opacity ${RED?0:.3}s`; g.style.opacity="0";
+    const pk=s.querySelector("#pk");
+    pk.appendChild(mk("animate",{attributeName:"d",to:P_MUT,dur:"0.7s",fill:"freeze",
+      calcMode:"spline",keySplines:"0.4 0 0.6 1"}));
+    pk.appendChild(mk("animate",{attributeName:"stroke",to:C.alarm,dur:"0.7s",fill:"freeze"}));
+    /* the walls of the groove move with the new side chain */
+    const lipTop=s.querySelector("#lipTop");
+    if(lipTop) lipTop.appendChild(mk("animate",{attributeName:"d",to:LIP_MUT,dur:"0.7s",
+      fill:"freeze",calcMode:"spline",keySplines:"0.4 0 0.6 1"}));
+    [[540,272],[556,308],[626,296],[640,264]].forEach(([x,y],i)=>{
+      const c=s.querySelector("#res"+i);
+      if(!c) return;
+      c.appendChild(mk("animate",{attributeName:"cx",from:c.getAttribute("cx"),to:x,
+        dur:"0.7s",fill:"freeze",calcMode:"spline",keySplines:"0.4 0 0.6 1"}));
+      c.appendChild(mk("animate",{attributeName:"cy",from:c.getAttribute("cy"),to:y,
+        dur:"0.7s",fill:"freeze",calcMode:"spline",keySplines:"0.4 0 0.6 1"}));
+    });
+    const lipL=s.querySelector("#lipL"), lipR=s.querySelector("#lipR");
+    if(lipL) lipL.setAttribute("stroke","none");
+    if(lipR) lipR.setAttribute("stroke","none");
+    const tint=mk("path",{d:P_MUT,fill:C.alarm,opacity:"0"});
+    tint.appendChild(mk("animate",{attributeName:"opacity",from:"0",to:".08",dur:"0.5s",fill:"freeze"}));
+    pk.parentNode.insertBefore(tint,pk.nextSibling);
+    setTimeout(()=>{
+      s.appendChild(mk("circle",{cx:618,cy:316,r:6,fill:"none",stroke:C.alarm,"stroke-width":1.4}));
+      s.appendChild(mk("circle",{cx:618,cy:316,r:2.4,fill:C.alarm}));
+      const lbl=[...s.querySelectorAll("text.ann")].find(n=>n.textContent==="the groove");
+      if(lbl){ lbl.textContent="changed groove"; lbl.setAttribute("fill","rgb(255 107 138 / .9)"); }
+      patchRow(0,{v:"may not fit",tone:"warn"});
+      patchRow(1,{v:"one letter changed",tone:"warn"});
+      patchRow(2,{v:"changed",tone:"warn"});
+      setHint("The groove has a new shape, so the drug will no longer fit it.");
+      finish();
+    },520);
+  };
+  primaryAction=fire;
+  g.addEventListener("click",fire);
+  g.addEventListener("keydown",e=>{
+    if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fire(); }
+  });
+}
+
+/* ── ctDNA trajectory ────────────────────────────── */
+const PTS=[[0,.93],[2,.88],[3,.66],[4,.38],[5,.20],[6,.11],[7,.07],[8,.05],
+           [9,.08],[10,.14],[11,.27],[12,.40],[13,.49],[14,.54],[15,.58],[18,.61]];
+
+function blood(){
+  const P={x:196,y:150,w:808,h:320};
+  const gx=m=>P.x+m/18*P.w;
+  const gy=v=>P.y+(1-v)*P.h;
+  const s=mk("svg",{viewBox:"120 104 900 412",role:"img"});
+  const title=mk("title");
+  title.textContent="Relative circulating tumour DNA over eighteen months of sampling";
+  s.appendChild(title);
+
+  const txt=(x,y,t,cls,anchor="middle")=>{
+    const el=mk("text",{x,y,class:cls,"text-anchor":anchor});
+    el.textContent=t; s.appendChild(el); return el;
+  };
+
+  [.25,.5,.75,1].forEach(v=>{
+    s.appendChild(mk("line",{x1:P.x,y1:gy(v),x2:P.x+P.w,y2:gy(v),stroke:C.grid}));
+  });
+  s.appendChild(mk("line",{x1:P.x,y1:P.y,x2:P.x,y2:P.y+P.h,stroke:"rgb(242 244 241 / .20)"}));
+  s.appendChild(mk("line",{x1:P.x,y1:P.y+P.h,x2:P.x+P.w,y2:P.y+P.h,stroke:"rgb(242 244 241 / .20)"}));
+
+  [0,.25,.5,.75,1].forEach(v=>{
+    txt(P.x-12,gy(v)+3.5,v===0?"0":v.toFixed(2),"tick","end");
+  });
+  [0,6,12,18].forEach(m=>{
+    s.appendChild(mk("line",{x1:gx(m),y1:P.y+P.h,x2:gx(m),y2:P.y+P.h+4,
+      stroke:"rgb(242 244 241 / .30)"}));
+    txt(gx(m),P.y+P.h+20,m+("m"),"tick",m===0?"start":m===18?"end":"middle");
+  });
+  txt(P.x,P.y-24,"relative tumour DNA","ann","start");
+  txt(P.x+P.w,P.y+P.h+42,"months since first test","ann","end");
+
+  s.appendChild(mk("line",{x1:P.x,y1:gy(.06),x2:P.x+P.w,y2:gy(.06),
+    stroke:C.alarm,"stroke-opacity":".62","stroke-dasharray":"4 5","stroke-width":1.2}));
+  txt(P.x+P.w-2,gy(.06)-8,"detection threshold","ann alarm","end");
+
+  const d=PTS.map(([m,v],i)=>(i?"L":"M")+gx(m).toFixed(1)+" "+gy(v).toFixed(1)).join(" ");
+  const area=mk("path",{fill:"rgb(242 244 241 / .06)"}); s.appendChild(area);
+  s.appendChild(mk("path",{d,fill:"none",stroke:C.ink,"stroke-width":2,
+    "stroke-linejoin":"round","stroke-linecap":"round"}));
+  PTS.forEach(([m,v])=>{
+    s.appendChild(mk("circle",{cx:gx(m),cy:gy(v),r:2.8,fill:C.pocket,
+      stroke:C.ink,"stroke-width":1.3}));
+  });
+  txt(gx(8),P.y+P.h+42,"lowest point, m8","ann");
+  txt(gx(14)-8,gy(.54)-16,"rising again","ann alarm","end");
+
+  /* scrubber */
+  const sc=mk("g",{style:"cursor:ew-resize",tabindex:"0",role:"slider",
+    "aria-label":"Months since baseline","aria-valuemin":"0","aria-valuemax":"18",
+    "aria-valuenow":"0"});
+  sc.appendChild(mk("rect",{x:P.x-30,y:P.y-30,width:P.w+60,height:P.h+70,fill:"transparent"}));
+  sc.appendChild(mk("rect",{class:"focus-ring",x:P.x-4,y:P.y-4,width:P.w+8,height:P.h+8,
+    rx:6,fill:"none",stroke:css("--focus"),"stroke-width":1.2}));
+  const sl=mk("line",{x1:P.x,y1:P.y,x2:P.x,y2:P.y+P.h,stroke:"rgb(242 244 241 / .22)",
+    "stroke-width":1});
+  sc.appendChild(sl);
+  const dot=mk("circle",{cx:P.x,cy:gy(.93),r:5,fill:C.ligand,stroke:C.pocket,"stroke-width":1.5});
+  sc.appendChild(dot);
+  const hnd=mk("rect",{x:P.x-1,y:P.y+P.h+30,width:2,height:11,rx:1,fill:C.ligand});
+  sc.appendChild(hnd); s.appendChild(sc);
+
+  /* tooltip */
+  const tip=mk("g",{class:"tip","pointer-events":"none",opacity:"0"});
+  tip.appendChild(mk("rect",{width:146,height:62,rx:12,fill:C.surface3}));
+  const tM=mk("text",{x:12,y:19,class:"ann tl"});
+  tM.textContent="month 0.0";
+  const tV=mk("text",{x:12,y:41,fill:C.ink,"font-size":"18","font-weight":"500"});
+  const tU=mk("text",{x:12,y:53,class:"ann tl"});
+  tU.textContent="relative ctDNA";
+  tip.append(tM,tV,tU); s.appendChild(tip);
+
+  let m=0, drag=false;
+  const ip=x=>{
+    for(let i=1;i<PTS.length;i++){
+      if(x<=PTS[i][0]){
+        const [a,v]=PTS[i-1],[b,w]=PTS[i],k=(x-a)/(b-a);
+        return v+(w-v)*k;
+      }
+    }
+    return PTS[PTS.length-1][1];
+  };
+
+  function move(v,silent){
+    m=v;
+    const px=gx(v), val=ip(v);
+    sl.setAttribute("x1",px); sl.setAttribute("x2",px);
+    dot.setAttribute("cx",px); dot.setAttribute("cy",gy(val));
+    hnd.setAttribute("x",px-1);
+    area.setAttribute("d",`M${P.x} ${P.y+P.h}`+
+      PTS.filter(([mm])=>mm<=v).map(([mm,vv])=>` L${gx(mm).toFixed(1)} ${gy(vv).toFixed(1)}`).join("")+
+      ` L${px} ${P.y+P.h} Z`);
+    sc.setAttribute("aria-valuenow",v);
+    sc.setAttribute("aria-valuetext",`month ${v.toFixed(1)}, relative ctDNA ${val.toFixed(2)}`);
+
+    const tw=146;
+    let tx=px+16;
+    if(tx+tw>P.x+P.w) tx=px-tw-16;
+    tx=Math.max(P.x,tx);
+    const ty=Math.max(P.y+4,gy(val)-82);
+    tip.setAttribute("transform",`translate(${tx},${ty})`);
+    if(!silent) tip.setAttribute("opacity","1");
+    tM.textContent=`month ${v.toFixed(1)}`;
+    tV.textContent=val.toFixed(2);
+
+    patchRow(0,{v:v.toFixed(1)+" m",tone:"idle"});
+    patchRow(1,{v:val.toFixed(2),tone:val>.45?"bad":val>.15?"warn":"ok"});
+    const tr = v<1.5 ? ["high at start","bad"]
+             : v>=12 ? ["coming back","bad"]
+             : val<=.08 ? ["low point","ok"]
+             : val<=.3 ? ["shrinking","ok"]
+             : ["shrinking slowly","warn"];
+    patchRow(2,{v:tr[0],tone:tr[1]});
+
+    if(v>=17.5){
+      setHint("Tumour DNA is climbing again, months before a scan would show it.");
+      finish();
+      celebrate();
+    }
+  }
+
+  const from=e=>{
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());
+    return Math.max(0,Math.min(18,Math.round(((p.x-P.x)/P.w)*180)/10));
+  };
+  sc.addEventListener("pointerdown",e=>{
+    drag=true; sc.setPointerCapture(e.pointerId); move(from(e));
+  });
+  sc.addEventListener("pointermove",e=>{ if(drag) move(from(e)); });
+  sc.addEventListener("pointerup",()=>drag=false);
+  sc.addEventListener("pointercancel",()=>drag=false);
+  sc.addEventListener("keydown",e=>{
+    if(e.key==="ArrowRight"){ move(Math.min(18,Math.round((m+.5)*10)/10)); e.preventDefault(); }
+    if(e.key==="ArrowLeft"){ move(Math.max(0,Math.round((m-.5)*10)/10)); e.preventDefault(); }
+  });
+
+  requestAnimationFrame(()=>move(0,true));
+  primaryAction=()=>move(18);
+  return s;
+}
+
+/* ── DNA scene ───────────────────────────────────── */
+function dna(){
+  const s=mk("svg",{viewBox:"285 190 700 410",role:"img"});
+  const ttl=mk("title");
+  ttl.textContent="A DNA double helix with a magnifying glass held over one letter pair";
+  s.appendChild(ttl);
+
+  const yc=402, amp=30, x0=334, x1=930, cx=612;
+  const wave=x=>Math.sin((x-x0)/78);
+  const strand=dir=>{
+    let d="";
+    for(let x=x0;x<=x1;x+=6){
+      const y=yc+dir*amp*wave(x);
+      d+=(x===x0?"M":"L")+x+" "+y.toFixed(1)+" ";
+    }
+    return d;
+  };
+  const helix=mk("g");
+  helix.appendChild(mk("path",{d:strand(-1),fill:"none",stroke:C.struct,
+    "stroke-width":2.2,"stroke-linecap":"round","stroke-linejoin":"round"}));
+  helix.appendChild(mk("path",{d:strand(1),fill:"none",stroke:C.struct,
+    "stroke-width":2.2,"stroke-linecap":"round","stroke-linejoin":"round"}));
+  for(let x=x0+14;x<x1;x+=17){
+    const a=yc-amp*wave(x), b=yc+amp*wave(x), near=Math.abs(x-cx)<11;
+    helix.appendChild(mk("line",{x1:x,y1:a.toFixed(1),x2:x,y2:b.toFixed(1),
+      stroke:near?C.ligand:"rgb(242 244 241 / .17)","stroke-width":near?2.2:1.2,
+      "stroke-linecap":"round"}));
+  }
+  s.appendChild(helix);
+
+  const lbl=mk("text",{x:cx,y:yc-72,class:"ann","text-anchor":"middle"});
+  lbl.textContent="one letter pair";
+  s.appendChild(lbl);
+
+  const strandLbl=mk("text",{x:x0+10,y:yc-58,class:"ann","text-anchor":"start"});
+  strandLbl.textContent="the two strands of DNA";
+  s.appendChild(strandLbl);
+
+  /* magnifier: rim, handle, and a dark lens that opens over the pair */
+  const lens=mk("g",{tabindex:"0",role:"button",style:"cursor:pointer",
+    "aria-label":"Magnify one letter of DNA"});
+  const fillCircle=mk("circle",{cx,cy:yc,r:54,fill:"#0d0f0e",opacity:"0"});
+  const rim=mk("circle",{cx,cy:yc,r:54,fill:"rgb(143 210 122 / .05)",stroke:C.ligand,
+    "stroke-width":1.6,"stroke-opacity":".8"});
+  const handle=mk("line",{x1:cx+40,y1:yc+40,x2:cx+88,y2:yc+88,stroke:C.ligand,
+    "stroke-width":5,"stroke-linecap":"round","stroke-opacity":".85"});
+
+  const art=mk("g",{opacity:"0","pointer-events":"none"});
+  const t1=mk("text",{x:cx,y:yc-14,"text-anchor":"middle","font-size":"52",fill:C.ligand});
+  t1.textContent="C";
+  const bond=mk("line",{x1:cx,y1:yc-4,x2:cx,y2:yc+32,stroke:"rgb(242 244 241 / .3)",
+    "stroke-dasharray":"3 4","stroke-width":1.2});
+  const t2=mk("text",{x:cx,y:yc+62,"text-anchor":"middle","font-size":"52",fill:C.struct});
+  t2.textContent="G";
+  art.append(t1,bond,t2);
+
+  lens.append(fillCircle,art,rim,handle);
+  const ring=mk("circle",{class:"focus-ring",cx,cy:yc,r:62,fill:"none",
+    stroke:css("--focus"),"stroke-width":1.2,"stroke-dasharray":"3 3"});
+  lens.appendChild(ring);
+  s.appendChild(lens);
+
+  const cap=mk("text",{x:cx,y:yc+122,class:"ann alarm","text-anchor":"middle",opacity:"0"});
+  cap.textContent="one letter swapped: C–G becomes A–T";
+  s.appendChild(cap);
+
+  let busy=false, done=false;
+  const run=()=>{
+    if(busy||done) return; busy=true;
+    lens.removeAttribute("tabindex"); lens.removeAttribute("role");
+    lens.removeAttribute("aria-label"); lens.blur(); lens.style.cursor="default";
+    ring.remove();
+
+    const swap=()=>{
+      done=true;
+      t1.textContent="A"; t1.setAttribute("fill",C.alarm);
+      t2.textContent="T"; t2.setAttribute("fill","rgb(242 244 241 / .55)");
+      cap.setAttribute("opacity","1");
+      pulse(s,cx,yc+10);
+      patchRow(0,{v:"one letter swapped",tone:"warn"});
+      patchRow(1,{v:"one piece different",tone:"warn"});
+      patchRow(2,{v:"drug may not fit",tone:"warn"});
+      setHint("That is a point mutation: one letter out of three billion.");
+      finish();
+    };
+
+    if(RED){
+      rim.setAttribute("r","96"); fillCircle.setAttribute("r","96");
+      fillCircle.setAttribute("opacity","1"); art.setAttribute("opacity","1");
+      handle.setAttribute("opacity","0"); helix.setAttribute("opacity",".24");
+      swap();
+      return;
+    }
+
+    tweenNum(560,EASE.out,k=>{
+      const r=(54+42*k).toFixed(1);
+      rim.setAttribute("r",r);
+      fillCircle.setAttribute("r",r);
+      fillCircle.setAttribute("opacity",k.toFixed(2));
+      art.setAttribute("opacity",Math.max(0,(k-.4)/.6).toFixed(2));
+      handle.setAttribute("opacity",(1-k).toFixed(2));
+      helix.setAttribute("opacity",(1-.76*k).toFixed(2));
+    },()=>setTimeout(swap,140));
+  };
+
+  lens.addEventListener("click",run);
+  lens.addEventListener("keydown",e=>{
+    if(e.key==="Enter"||e.key===" "){ e.preventDefault(); run(); }
+  });
+  primaryAction=run;
+  return s;
+}
+
+/* ── render ──────────────────────────────────────── */
+function replay(el){
+  el.classList.remove("rise");
+  void el.offsetWidth;
+  el.classList.add("rise");
+}
+
+function go(i){
+  const n=SCENES.length;
+  cur=Math.max(0,Math.min(n-1,i));
+  const S=SCENES[cur];
+
+  hideCue();
+  closeFinish();
+  labDone=false;
+  $("#kicker").textContent=`Step ${cur+1} of ${n} · ${S.label}`;
+  $("#title").innerHTML=`${S.titleA}<br><span class="beat">${S.titleB}</span>`;
+  $("#lede").textContent=S.lede;
+  $("#short").textContent=S.short;
+  $("#note").textContent=S.note;
+  $("#facts").innerHTML=S.facts.map(f=>`<li>${f}</li>`).join("");
+  $("#more").open=false;
+  actLabel.textContent=S.action;
+  actBtn.disabled=false;
+  renderRows(S.rows);
+  renderLegend(S.legend);
+  setHint(S.hint);
+  replay($(".figure-head"));
+
+  tabBtns.forEach((b,k)=>{
+    if(k===cur) b.setAttribute("aria-current","step");
+    else b.removeAttribute("aria-current");
+  });
+  requestAnimationFrame(moveThumb);
+
+  stage.innerHTML="";
+  primaryAction=null;
+  if(cur===4){
+    stage.appendChild(blood());
+  } else if(cur===1){
+    stage.appendChild(dna());
+  } else {
+    const scene=protein(cur>=3);
+    stage.appendChild(scene);
+    if(cur===2) addResidue(scene); else addDrug(scene,cur===3);
+  }
+}
+
+go(0);
+</script>
+</body>
+</html>

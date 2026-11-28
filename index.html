@@ -3,400 +3,193 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>A pocket, a drug, and a mutation</title>
+<title>OncoInteractive — virtual labs for cancer biology</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b0c0b'/><path d='M16 5.5 25.5 11v10L16 26.5 6.5 21V11z' fill='none' stroke='%238fd27a' stroke-width='2'/><circle cx='16' cy='16' r='3.4' fill='%238fd27a'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 <style>
-:root{
-  --bg:#06090d; --fig:#080e15;
-  --ice:#a8d8f0; --mut:#7d8a96;
-  --prot:#4a8fe0; --drug:#b083e6; --bad:#e0604a;
-  --sans:"IBM Plex Sans",system-ui,sans-serif;
-}
-*,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden}
-body{
-  background:var(--bg);color:#fff;
-  font:400 17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;
-}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-:focus-visible{outline:2px solid var(--ice);outline-offset:4px}
+.page{min-height:100dvh;display:flex;flex-direction:column}
+.topbar{padding-block:18px}
+.topbar-note{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-faint)}
+.topbar-note img{width:20px;height:20px;display:block;flex:none}
+.wrap{width:100%;max-width:1180px;margin-inline:auto;padding-inline:clamp(16px,4vw,40px)}
 
-.bar{
-  position:fixed;inset:0 0 auto 0;z-index:30;height:60px;
-  display:flex;align-items:center;padding:0 28px;background:#000;
-  font-size:16px;letter-spacing:-.01em;
+.hero{padding-block:clamp(44px,7vh,88px) clamp(36px,5vh,60px)}
+.hero h1{
+  font-family:var(--ff-display);font-size:clamp(38px,5.1vw,66px);font-weight:400;
+  line-height:1.04;letter-spacing:-.045em;text-wrap:balance;
 }
-.bar .t{color:var(--ice);font-weight:500}
-.bar .n{margin-left:auto;color:#9fb4c4;font-weight:500}
-
-.stage{position:fixed;inset:60px 0 0 0}
-.stage svg{display:block;width:100%;height:100%}
-
-.chev{
-  position:fixed;top:50%;transform:translateY(-50%);z-index:25;
-  width:46px;height:46px;border-radius:4px;background:rgba(255,255,255,.1);
-  display:grid;place-items:center;transition:background 140ms ease,opacity 140ms ease;
+.h1-mark{
+  width:.8em;height:.8em;display:inline-block;vertical-align:-.04em;
+  margin-right:.22em;color:var(--accent);flex:none;
 }
-.chev:hover:not(:disabled){background:rgba(255,255,255,.22)}
-.chev:disabled{opacity:.18;cursor:not-allowed}
-.chev.p{left:10px} .chev.n{right:10px}
-.chev svg{width:13px;height:19px}
+.lede{margin-top:22px;max-width:54ch;color:var(--ink-muted);font-size:17px;line-height:1.6;text-wrap:pretty}
+.note{margin-top:18px;font-size:14px;color:var(--ink-faint)}
 
-/* stroke-draw on load */
-.ghostline{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);
-  animation:draw 2.2s cubic-bezier(.4,0,.2,1) forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-
-/* SMIL is disabled outright when reduced motion is requested */
-@media (prefers-reduced-motion: reduce){
-  .ghostline{stroke-dashoffset:0;animation:none}
-  svg animate,svg animateTransform,svg animateMotion,svg set{display:none}
+.labs{padding-bottom:clamp(40px,7vh,80px)}
+.labs-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  padding-top:20px;border-top:1px solid var(--hairline);margin-bottom:18px;
 }
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.labs-head h2{font-family:var(--ff-display);font-size:19px;font-weight:600;letter-spacing:-.02em}
+.labs-head span{font-size:13px;color:var(--ink-faint)}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{
+  display:flex;flex-direction:column;gap:10px;min-height:210px;padding:24px;
+  background:var(--surface-1);border-radius:var(--r-card);
+  transition:background-color 200ms var(--ease);
+}
+@media (hover:hover){
+  a.card:hover{background:var(--surface-2)}
+  a.card:hover .btn{background:var(--ink-hover)}
+}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.card-label{
+  font-family:var(--ff-display);font-size:11.5px;font-weight:500;
+  letter-spacing:.1em;color:var(--ink-faint);
+}
+.card h3{
+  font-family:var(--ff-display);font-size:21px;font-weight:600;
+  letter-spacing:-.025em;line-height:1.2;
+}
+.card p{color:var(--ink-muted);font-size:14.5px;line-height:1.5;max-width:42ch;text-wrap:pretty}
+.card-foot{
+  margin-top:auto;padding-top:16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.meta{font-size:13px;color:var(--ink-faint)}
+.chip{
+  display:inline-flex;align-items:center;height:26px;padding-inline:10px;
+  border-radius:var(--r-pill);background:var(--control);
+  color:var(--ink-muted);font-size:12px;white-space:nowrap;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.card--soon h3{color:var(--ink-muted)}
+.card--soon p{color:var(--ink-faint)}
+
+.site-footer{margin-top:auto;border-top:1px solid var(--hairline)}
+.foot{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding-block:22px 28px;font-size:13.5px;color:var(--ink-muted);
+}
+.stamp{color:var(--ink-faint)}
+.demo-line{display:flex;align-items:center;gap:9px}
+.demo-line img{width:18px;height:18px;display:block;flex:none;opacity:.9}
+
+@media (max-width:760px){
+  .grid{grid-template-columns:1fr}
+  .hero h1{font-size:clamp(33px,9vw,44px);letter-spacing:-.035em}
+  .card{min-height:0;padding:20px}
+  .foot{flex-direction:column;align-items:flex-start;gap:6px}
+}
 </style>
 </head>
 <body>
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="OncoInteractive home">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M16 2.8 27.4 9.4v13.2L16 29.2 4.6 22.6V9.4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="16" cy="16" r="8.2" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3.4" opacity=".55"/>
+        <circle cx="16" cy="16" r="4.2" fill="currentColor"/>
+      </svg>
+      <b>OncoInteractive</b>
+    </a>
+    <div class="topbar-actions">
+      <span class="topbar-note">
+        <img src="codethecure-logo.png" alt="" width="20" height="20">
+        CodeTheCure Labs
+      </span>
+    </div>
+  </header>
 
-<header class="bar"><span class="t">A pocket, a drug, and a mutation</span><span class="n" id="count">1 of 4</span></header>
+  <main>
+    <section class="hero wrap">
+      <h1>
+        Understand your cancer,<br><span class="beat"><svg class="h1-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M16 2.8 27.4 9.4v13.2L16 29.2 4.6 22.6V9.4z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+          <circle cx="16" cy="16" r="8.2" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 3.4" opacity=".6"/>
+          <circle cx="16" cy="16" r="4.4" fill="currentColor"/>
+        </svg>one step at a time.</span>
+      </h1>
+      <p class="lede">Short, interactive activities for people living with cancer and their
+        caregivers/family. Discover what that lab test, cancer, or your treatment, is
+        actually doing at the biological level!</p>
+      <p class="note">Free, no sign-up. This is an unreleased demo and should not be utilized
+        as an official medical resource or advice.</p>
+    </section>
 
-<button class="chev p" id="pB" aria-label="Previous"><svg viewBox="0 0 13 19" fill="none"><path d="M10.5 1.5 2 9.5l8.5 8" stroke="#fff" stroke-width="2"/></svg></button>
-<button class="chev n" id="nB" aria-label="Next"><svg viewBox="0 0 13 19" fill="none"><path d="M2.5 1.5 11 9.5l-8.5 8" stroke="#fff" stroke-width="2"/></svg></button>
+    <section class="labs wrap" aria-labelledby="labs-title">
+      <div class="labs-head">
+        <h2 id="labs-title">Labs</h2>
+      </div>
 
-<div class="stage" id="stage"></div>
+      <div class="grid">
+        <a class="card card--live" href="receptor-docking.html">
+          <div class="card-top">
+            <span class="card-label">Lab 1</span>
+            <span class="dot" aria-hidden="true"></span>
+          </div>
+          <h3>Receptor docking</h3>
+          <p>How a drug latches onto a cancer cell, why one changed letter of DNA can
+            stop it working, and how a blood test spots the difference.</p>
+          <div class="card-foot">
+            <span class="meta">5 steps · about 4 minutes</span>
+            <span class="btn btn--sm">Open lab
+              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </div>
+        </a>
 
-<script>
-"use strict";
-const $=s=>document.querySelector(s);
-const NS="http://www.w3.org/2000/svg";
-const mk=(n,a={})=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e;};
-const SANS='"IBM Plex Sans",sans-serif';
+        <article class="card card--soon">
+          <div class="card-top">
+            <span class="card-label">Lab 2</span>
+            <span class="chip">Coming soon</span>
+          </div>
+          <h3>Gene changes</h3>
+          <p>How one changed letter in your DNA can set a cell growing out of control.</p>
+          <div class="card-foot"><span class="meta">In design</span></div>
+        </article>
 
-const W=1200,H=700,CX=600,MEM=560;
+        <article class="card card--soon">
+          <div class="card-top">
+            <span class="card-label">Lab 3</span>
+            <span class="chip">Coming soon</span>
+          </div>
+          <h3>Why cancer comes back</h3>
+          <p>How a few cells survive treatment and grow again, and why that is
+            expected rather than anyone's fault.</p>
+          <div class="card-foot"><span class="meta">In design</span></div>
+        </article>
 
-/* ── morph targets ────────────────────────────────────
-   Every variant below shares an identical command
-   sequence with its siblings, or SMIL cannot tween.  */
+        <article class="card card--soon">
+          <div class="card-top">
+            <span class="card-label">Lab 4</span>
+            <span class="chip">Coming soon</span>
+          </div>
+          <h3>Finding your dose</h3>
+          <p>Why more drug is not always better, and how your team settles on an amount.</p>
+          <div class="card-foot"><span class="meta">In design</span></div>
+        </article>
+      </div>
+    </section>
+  </main>
 
-/* the mass: 14 cubic segments, three breathing frames */
-const M1="M600 250 C700 246 776 282 792 350 C834 364 852 418 828 462"
- +" C846 510 796 552 736 544 C694 576 626 582 588 558 C540 582 478 568 450 530"
- +" C398 534 356 496 368 450 C336 412 350 358 386 334 C394 276 462 248 520 260"
- +" C548 250 574 250 600 250 Z";
-const M2="M600 250 C698 252 778 280 790 352 C836 366 848 420 830 460"
- +" C842 508 794 554 734 542 C692 574 628 580 586 560 C542 580 476 570 452 528"
- +" C396 532 358 494 370 448 C334 414 352 356 384 336 C396 274 460 250 522 258"
- +" C546 252 574 246 600 250 Z";
-const M3="M600 250 C702 244 774 284 794 348 C832 362 856 416 826 464"
- +" C850 512 798 550 738 546 C696 578 624 584 590 556 C538 584 480 566 448 532"
- +" C400 536 354 498 366 452 C338 410 348 360 388 332 C392 278 464 246 518 262"
- +" C550 248 572 252 600 250 Z";
-
-/* the pocket: identical 6-command structure in both states */
-const P_OPEN="M540 252 C540 292 550 318 574 330 C588 337 612 337 626 330"
- +" C650 318 660 292 660 252 C640 258 560 258 540 252 Z";
-const P_MUT ="M540 252 C540 292 550 318 574 330 C588 337 606 337 620 326"
- +" C638 306 640 278 636 252 C614 258 560 258 540 252 Z";
-const P_FILLED="M540 252 C540 292 550 318 574 330 C588 337 612 337 626 330"
- +" C650 318 660 292 660 252 C640 258 560 258 540 252 Z";
-
-let live=null;   /* the current <svg> */
-
-function breathe(el,frames,dur){
-  const a=mk("animate",{attributeName:"d",dur:dur+"s",repeatCount:"indefinite",
-    calcMode:"spline",keyTimes:"0;0.33;0.66;1",
-    keySplines:frames.map(()=>"0.4 0 0.6 1").join(";")});
-  a.setAttribute("values",frames.join(";"));
-  el.appendChild(a);
-}
-
-/* ── the protein scene ─────────────────────────────── */
-function protein(mutated){
-  const s=mk("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"});
-  s.appendChild(mk("title")).textContent="A receptor protein with a binding pocket";
-
-  const defs=mk("defs");
-  defs.innerHTML=`
-    <linearGradient id="body" x1="0" y1="0" x2=".35" y2="1">
-      <stop offset="0" stop-color="#3f7cc6"/><stop offset="1" stop-color="#1c3f66"/>
-    </linearGradient>
-    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#4a8fe0" stop-opacity=".26"/>
-      <stop offset="1" stop-color="#4a8fe0" stop-opacity="0"/>
-    </radialGradient>`;
-  s.appendChild(defs);
-  s.appendChild(mk("rect",{width:W,height:H,fill:"var(--fig)"}));
-
-  /* soft halo so the mass sits in space rather than on a flat field */
-  s.appendChild(mk("ellipse",{cx:CX,cy:400,rx:340,ry:250,fill:"url(#halo)"}));
-
-  /* membrane */
-  s.appendChild(mk("rect",{x:0,y:MEM,width:W,height:20,fill:"#0d1620"}));
-  s.appendChild(mk("rect",{x:0,y:MEM,width:W,height:20,fill:"none",stroke:"#1b2836"}));
-  for(let i=0;i<48;i++){
-    const c=mk("circle",{cx:5+i*25,cy:MEM+10,r:1.8,fill:"#1d2a37"});
-    const a=mk("animate",{attributeName:"opacity",values:"0.25;0.7;0.25",
-      dur:(3.4+i%7*0.31)+"s",repeatCount:"indefinite"});
-    c.appendChild(a); s.appendChild(c);
-  }
-
-  /* stem */
-  s.appendChild(mk("path",{d:`M${CX-24} 470 h48 v${MEM-470+8} a8 8 0 0 1-8 8 h-32 a8 8 0 0 1-8-8 z`,
-    fill:"#111d28",stroke:"#21303d"}));
-
-  /* the mass — slowly morphing, so it never looks like a static blob */
-  const mass=mk("path",{id:"mass",d:M1,fill:"url(#body)",stroke:"var(--prot)","stroke-width":2.4});
-  breathe(mass,[M1,M2,M3,M1],9);
-  s.appendChild(mass);
-
-  /* surface highlight, morphing in sympathy with the mass */
-  const hi=mk("path",{fill:"none",stroke:"#7cb4f0","stroke-width":3,"stroke-opacity":".3"});
-  const H1="M446 308 C486 266 700 258 766 314",H2="M450 306 C490 270 698 254 764 318",
-       H3="M444 310 C484 262 702 262 768 310";
-  hi.setAttribute("d",H1); breathe(hi,[H1,H2,H3,H1],9); s.appendChild(hi);
-
-  /* the pocket — morphs open → substituted */
-  const pk=mk("path",{id:"pk",d:mutated?P_MUT:P_OPEN,fill:"#05080c",
-    stroke:mutated?"var(--bad)":"#3a5a7c","stroke-width":2.4});
-  s.appendChild(pk);
-
-  /* substitution marker */
-  if(mutated){
-    const m=mk("g");
-    m.appendChild(mk("circle",{cx:CX+58,cy:286,r:7,fill:"var(--bad)"}));
-    const r=mk("circle",{cx:CX+58,cy:286,r:7,fill:"none",stroke:"var(--bad)","stroke-width":1.8});
-    r.appendChild(mk("animate",{attributeName:"r",values:"7;20;7",dur:"2.2s",
-      repeatCount:"indefinite"}));
-    r.appendChild(mk("animate",{attributeName:"opacity",values:".9;0;.9",dur:"2.2s",
-      repeatCount:"indefinite"}));
-    m.appendChild(r); s.appendChild(m);
-  }
-
-  /* target gene, drawing itself in */
-  const g=mk("g",{fill:"none",stroke:"#6b5a2e","stroke-width":2.6,"stroke-linecap":"round"});
-  [0,1].forEach(i=>{
-    const p=mk("path",{d:`M812 ${296+i*26} q22 -40 44 0 t44 0 t44 0 t44 0`});
-    const len=p.getTotalLength?0:0;
-    g.appendChild(p);
-    const a=mk("animate",{attributeName:"stroke-dashoffset",from:null,to:"0",dur:"1.6s",
-      fill:"freeze",begin:i*0.25+"s"});
-    p.style.strokeDasharray="240"; p.style.strokeDashoffset="240";
-    a.setAttribute("from","240"); p.appendChild(a);
-  });
-  g.setAttribute("stroke-opacity",".75"); s.appendChild(g);
-
-  return s;
-}
-
-/* ── the drug ──────────────────────────────────────── */
-function addDrug(s,mutated){
-  const d=mk("g",{id:"drug",tabindex:"0",role:"button",style:"cursor:pointer",
-    "aria-label":"Drug molecule. Select to send it to the pocket."});
-  d.appendChild(mk("rect",{class:"f",x:-46,y:-32,width:92,height:64,rx:5,
-    fill:"#191228",stroke:"var(--drug)","stroke-width":2}));
-  d.appendChild(mk("path",{class:"f",d:"M-20 -11 L0 -21 L20 -11 L20 11 L0 21 L-20 11 Z",
-    fill:"none",stroke:"var(--drug)","stroke-width":3,"stroke-linejoin":"round"}));
-  d.appendChild(mk("line",{class:"f",x1:0,y1:-21,x2:0,y2:-36,stroke:"var(--drug)","stroke-width":3}));
-  d.appendChild(mk("line",{class:"f",x1:0,y1:21,x2:0,y2:36,stroke:"var(--drug)","stroke-width":3}));
-  d.setAttribute("transform","translate(960,320)");
-  s.appendChild(d);
-
-  /* flight path, hidden — animateMotion follows it */
-  const fly=mk("path",{id:"fly",fill:"none",stroke:"none",
-    d:mutated?`M960 320 C870 320 780 268 672 288 C640 296 616 292 600 292`
-            :`M960 320 C870 320 780 268 620 292`});
-  s.appendChild(fly);
-
-  const go=()=>{
-    const pk=s.querySelector("#pk"), grp=s.querySelector("#drug");
-    /* flight */
-    const m=mk("animateMotion",{dur:"0.85s",fill:"freeze",
-      calcMode:"spline",keyTimes:"0;1",keySplines:"0.34 0.06 0.2 1"});
-    const mp=mk("mpath"); mp.setAttribute("href","#fly"); m.appendChild(mp);
-    grp.appendChild(m);
-    const spin=mk("animateTransform",{attributeName:"transform",type:"rotate",
-      from:"0",to:"360",dur:"0.85s",fill:"freeze",additive:"sum"});
-    grp.appendChild(spin);
-    grp.style.cursor="default";
-
-    if(mutated){
-      /* rejected: it arrives, sits badly, then is pushed back out */
-      setTimeout(()=>{
-        grp.style.transition="transform .5s cubic-bezier(.4,0,.6,1)";
-        grp.style.transform="translate(1060,250)";
-        grp.querySelectorAll(".f").forEach(n=>n.style.opacity=".45");
-        flash(s);
-        finish();
-      },900);
-    } else {
-      setTimeout(()=>{
-        grp.querySelectorAll(".f").forEach(n=>{
-          n.style.transition="opacity .3s"; n.style.opacity="0"; });
-        const f=mk("animate",{attributeName:"fill",to:"#2c1f4a",dur:"0.5s",fill:"freeze"});
-        pk.appendChild(f);
-        const st=mk("animate",{attributeName:"stroke",to:"var(--drug)",dur:"0.5s",fill:"freeze"});
-        pk.appendChild(st);
-        pulse(s);
-        finish();
-      },900);
-    }
-  };
-  d.addEventListener("click",go);
-  d.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});
-}
-
-function flash(s){
-  const pk=s.querySelector("#pk");
-  const r=mk("rect",{x:CX-150,y:200,width:300,height:220,fill:"var(--bad)",opacity:"0"});
-  r.appendChild(mk("animate",{attributeName:"opacity",values:"0;.16;0",dur:"0.5s",fill:"freeze"}));
-  s.appendChild(r);
-}
-function pulse(s){
-  const pk=s.querySelector("#pk");
-  const r=mk("circle",{cx:CX,cy:292,r:40,fill:"none",stroke:"var(--drug)","stroke-width":3,opacity:"0"});
-  r.appendChild(mk("animate",{attributeName:"r",values:"40;110;40",dur:"0.9s",fill:"freeze"}));
-  r.appendChild(mk("animate",{attributeName:"opacity",values:".9;0",dur:"0.9s",fill:"freeze"}));
-  s.appendChild(r);
-}
-
-/* residue — step 2 */
-function addResidue(s){
-  const g=mk("g",{id:"site",tabindex:"0",role:"button",style:"cursor:pointer",
-    "aria-label":"Substitute this residue"});
-  g.appendChild(mk("circle",{cx:CX+52,cy:352,r:13,fill:"#3d2c11",
-    stroke:"#e8bd4f","stroke-width":2.6}));
-  const halo=mk("circle",{cx:CX+52,cy:352,r:13,fill:"none",stroke:"#e8bd4f","stroke-width":1.8});
-  halo.appendChild(mk("animate",{attributeName:"r",values:"13;26;13",dur:"1.9s",repeatCount:"indefinite"}));
-  halo.appendChild(mk("animate",{attributeName:"opacity",values:".8;0;.8",dur:"1.9s",repeatCount:"indefinite"}));
-  g.appendChild(halo);
-  g.appendChild(mk("circle",{cx:CX+52,cy:352,r:26,fill:"transparent"}));
-  s.appendChild(g);
-
-  const fire=()=>{
-    g.style.transition="opacity .3s"; g.style.opacity="0";
-    const pk=s.querySelector("#pk");
-    const a=mk("animate",{attributeName:"d",to:P_MUT,dur:"0.7s",fill:"freeze",
-      calcMode:"spline",keySplines:"0.4 0 0.6 1"});
-    pk.appendChild(a);
-    const c=mk("animate",{attributeName:"stroke",to:"var(--bad)",dur:"0.7s",fill:"freeze"});
-    pk.appendChild(c);
-    setTimeout(()=>{
-      const m=mk("g");
-      m.appendChild(mk("circle",{cx:CX+52,cy:286,r:7,fill:"var(--bad)"}));
-      const r=mk("circle",{cx:CX+52,cy:286,r:7,fill:"none",stroke:"var(--bad)","stroke-width":1.8});
-      r.appendChild(mk("animate",{attributeName:"r",values:"7;22;7",dur:"2.2s",repeatCount:"indefinite"}));
-      r.appendChild(mk("animate",{attributeName:"opacity",values:".9;0;.9",dur:"2.2s",repeatCount:"indefinite"}));
-      m.appendChild(r); s.appendChild(m);
-      finish();
-    },420);
-  };
-  g.addEventListener("click",fire);
-  g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fire();}});
-}
-
-/* ── the blood line ────────────────────────────────── */
-const PTS=[[0,.93],[2,.88],[3,.66],[4,.38],[5,.20],[6,.11],[7,.07],[8,.05],
-           [9,.08],[10,.14],[11,.27],[12,.40],[13,.49],[14,.54],[15,.58],[18,.61]];
-function blood(){
-  const P={x:170,y:110,w:860,h:290};
-  const gx=m=>P.x+m/18*P.w, gy=v=>P.y+v*P.h;
-  const s=mk("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"});
-  s.appendChild(mk("title")).textContent="Circulating tumour DNA over eighteen months";
-  s.appendChild(mk("rect",{width:W,height:H,fill:"var(--fig)"}));
-
-  [0,.25,.5,.75,1].forEach(v=>s.appendChild(mk("line",
-    {x1:P.x,y1:gy(v),x2:P.x+P.w,y2:gy(v),stroke:"#131c25"})));
-  [0,6,12,18].forEach(m=>{
-    s.appendChild(mk("line",{x1:gx(m),y1:P.y,x2:gx(m),y2:P.y+P.h,stroke:"#131c25"}));
-    s.appendChild(mk("line",{x1:gx(m),y1:P.y+P.h,x2:gx(m),y2:P.y+P.h+10,stroke:"#26323d"}));
-  });
-  /* the curve draws itself on entry */
-  const d=PTS.map(([m,v],i)=>(i?"L":"M")+gx(m).toFixed(1)+" "+gy(v).toFixed(1)).join(" ");
-  const ghost=mk("path",{d,fill:"none",stroke:"#223140","stroke-width":2,"class":"ghostline"});
-  s.appendChild(ghost);
-  requestAnimationFrame(()=>{
-    const L=ghost.getTotalLength();
-    ghost.style.setProperty("--len",L);
-  });
-  s.appendChild(mk("line",{x1:P.x,y1:gy(.06),x2:P.x+P.w,y2:gy(.06),
-    stroke:"#7a3428","stroke-dasharray":"5 5","stroke-width":1.5}));
-
-  const area=mk("path",{fill:"var(--prot)","fill-opacity":".13"}); s.appendChild(area);
-  const cp=mk("clipPath",{id:"cc"}), cr=mk("rect",{x:P.x,y:P.y-20,width:0,height:P.h+40});
-  cp.appendChild(cr); s.appendChild(cp);
-  s.appendChild(mk("path",{d,fill:"none",stroke:"var(--prot)","stroke-width":3,
-    "stroke-linejoin":"round","clip-path":"url(#cc)"}));
-
-  const sc=mk("g",{style:"cursor:ew-resize",tabindex:"0",role:"slider",
-    "aria-label":"Months since baseline","aria-valuemin":"0","aria-valuemax":"18"});
-  sc.appendChild(mk("rect",{x:P.x-30,y:P.y-30,width:P.w+60,height:P.h+60,fill:"transparent"}));
-  const sl=mk("line",{x1:P.x,y1:P.y,x2:P.x,y2:gy(.93),stroke:"var(--prot)","stroke-width":1.4,opacity:".45"});
-  sc.appendChild(sl);
-  const dot=mk("circle",{cx:P.x,cy:gy(.93),r:8,fill:"var(--fig)",stroke:"var(--prot)","stroke-width":3});
-  sc.appendChild(dot);
-  const ring=mk("circle",{cx:P.x,cy:gy(.93),r:8,fill:"none",stroke:"var(--prot)","stroke-width":2});
-  ring.appendChild(mk("animate",{attributeName:"r",values:"8;18;8",dur:"2s",repeatCount:"indefinite"}));
-  ring.appendChild(mk("animate",{attributeName:"opacity",values:".6;0;.6",dur:"2s",repeatCount:"indefinite"}));
-  sc.appendChild(ring);
-  const hnd=mk("line",{x1:P.x-15,y1:P.y+P.h+40,x2:P.x+15,y2:P.y+P.h+40,
-    stroke:"var(--prot)","stroke-width":4,"stroke-linecap":"round"});
-  sc.appendChild(hnd); s.appendChild(sc);
-
-  let m=0,drag=false,fin=false;
-  const ip=x=>{for(let i=1;i<PTS.length;i++){if(x<=PTS[i][0]){
-      const[a,v]=PTS[i-1],[b,w]=PTS[i],k=(x-a)/(b-a); return v+(w-v)*k; }}
-    return PTS[PTS.length-1][1];};
-  function move(v){
-    m=v; const px=gx(v),val=ip(v);
-    sl.setAttribute("x2",px); sl.setAttribute("y2",gy(val));
-    dot.setAttribute("cx",px); dot.setAttribute("cy",gy(val));
-    ring.setAttribute("cx",px); ring.setAttribute("cy",gy(val));
-    hnd.setAttribute("x1",px-15); hnd.setAttribute("x2",px+15);
-    cr.setAttribute("width",Math.max(0,px-P.x));
-    let a=`M${P.x} ${P.y+P.h} `;
-    PTS.forEach(([mm,vv])=>{ if(mm<=v) a+=` L${gx(mm).toFixed(1)} ${gy(vv).toFixed(1)}`; });
-    area.setAttribute("d",a+` L${px} ${P.y+P.h} Z`);
-    sc.setAttribute("aria-valuenow",v);
-    if(v>=18&&!fin){ fin=true; finish(); }
-  }
-  const from=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());
-    return Math.max(0,Math.min(18,Math.round(((p.x-P.x)/P.w)*18)));};
-  sc.addEventListener("pointerdown",e=>{drag=true;sc.setPointerCapture(e.pointerId);move(from(e));});
-  sc.addEventListener("pointermove",e=>{if(drag)move(from(e));});
-  sc.addEventListener("pointerup",()=>drag=false);
-  sc.addEventListener("pointercancel",()=>drag=false);
-  sc.addEventListener("keydown",e=>{
-    if(e.key==="ArrowRight"){move(Math.min(18,m+1));e.preventDefault();}
-    if(e.key==="ArrowLeft"){move(Math.max(0,m-1));e.preventDefault();}});
-  setTimeout(()=>move(0),700);
-  return s;
-}
-
-/* ── engine ────────────────────────────────────────── */
-let cur=0,finish=null;
-$("#pB").addEventListener("click",()=>go(cur-1));
-$("#nB").addEventListener("click",()=>go(cur+1));
-document.addEventListener("keydown",e=>{
-  if(e.key==="ArrowRight"&&!$("#nB").disabled) $("#nB").click();
-  if(e.key==="ArrowLeft" &&!$("#pB").disabled) $("#pB").click();
-});
-
-function go(i){
-  cur=Math.max(0,Math.min(3,i));
-  $("#count").textContent=`${cur+1} of 4`;
-  const host=$("#stage"); host.innerHTML="";
-  let locked=false;
-  finish=()=>{ if(locked)return; locked=true; $("#nB").disabled=false; };
-  $("#nB").disabled=(cur>0&&cur<3);
-  $("#pB").disabled=cur===0;
-
-  if(cur===3){ live=blood(); host.appendChild(live); return; }
-
-  live=protein(cur>=2); host.appendChild(live);
-  if(cur===1) addResidue(live); else addDrug(live,cur===2);
-}
-go(0);
-</script>
+  <footer class="site-footer">
+    <div class="foot wrap">
+      <p class="demo-line">
+        <img src="codethecure-logo.png" alt="" width="18" height="18">
+        <span>This is a demo built by CodeTheCure Labs.</span>
+      </p>
+      <p class="stamp">Last updated November 28th</p>
+    </div>
+  </footer>
+</div>
+<div class="grain" aria-hidden="true"></div>
 </body>
 </html>
