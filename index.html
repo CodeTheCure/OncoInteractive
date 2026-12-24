@@ -15,8 +15,7 @@
 .topbar-note{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-faint)}
 .topbar-note img{width:20px;height:20px;display:block;flex:none}
 .wrap{width:100%;max-width:1180px;margin-inline:auto;padding-inline:clamp(16px,4vw,40px)}
-
-.hero{padding-block:clamp(44px,7vh,88px) clamp(36px,5vh,60px)}
+.hero{padding-block:clamp(44px,7vh,84px) clamp(32px,5vh,56px)}
 .hero h1{
   font-family:var(--ff-display);font-size:clamp(38px,5.1vw,66px);font-weight:400;
   line-height:1.04;letter-spacing:-.045em;text-wrap:balance;
@@ -25,51 +24,63 @@
   width:.8em;height:.8em;display:inline-block;vertical-align:-.04em;
   margin-right:.22em;color:var(--accent);flex:none;
 }
-.lede{margin-top:22px;max-width:54ch;color:var(--ink-muted);font-size:17px;line-height:1.6;text-wrap:pretty}
-.note{margin-top:18px;font-size:14px;color:var(--ink-faint)}
-
-.labs{padding-bottom:clamp(40px,7vh,80px)}
+.lede{margin-top:22px;max-width:56ch;color:var(--ink-muted);font-size:17px;line-height:1.6;text-wrap:pretty}
+.note{margin-top:16px;font-size:14px;color:var(--ink-faint)}
+.labs{padding-bottom:clamp(44px,7vh,84px)}
 .labs-head{
-  display:flex;align-items:baseline;justify-content:space-between;gap:16px;
-  padding-top:20px;border-top:1px solid var(--hairline);margin-bottom:18px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+  padding-top:20px;border-top:1px solid var(--hairline);margin-bottom:20px;
 }
 .labs-head h2{font-family:var(--ff-display);font-size:19px;font-weight:600;letter-spacing:-.02em}
-.labs-head span{font-size:13px;color:var(--ink-faint)}
-
+.progress-pill{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--ff-display);font-size:12.5px;color:var(--ink-muted);
+}
+.progress-bar{
+  width:110px;height:6px;border-radius:999px;background:var(--surface-3);overflow:hidden;
+}
+.progress-fill{
+  display:block;height:100%;width:0;border-radius:999px;background:var(--accent);
+  transition:width 360ms var(--ease);
+}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .card{
-  display:flex;flex-direction:column;gap:10px;min-height:210px;padding:24px;
+  display:flex;flex-direction:column;gap:10px;min-height:220px;padding:24px;
   background:var(--surface-1);border-radius:var(--r-card);
-  transition:background-color 200ms var(--ease);
+  border:1px solid var(--hairline);
+  transition:background-color 200ms var(--ease),border-color 200ms var(--ease),transform 180ms var(--ease);
 }
 @media (hover:hover){
-  a.card:hover{background:var(--surface-2)}
+  a.card:hover{background:var(--surface-2);border-color:var(--hairline-strong);transform:translateY(-2px)}
   a.card:hover .btn{background:var(--ink-hover)}
 }
+a.card:active{transform:scale(.995)}
 .card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
 .card-label{
   font-family:var(--ff-display);font-size:11.5px;font-weight:500;
-  letter-spacing:.1em;color:var(--ink-faint);
+  letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);
 }
+.card-status{display:inline-flex;align-items:center;gap:8px}
 .card h3{
   font-family:var(--ff-display);font-size:21px;font-weight:600;
   letter-spacing:-.025em;line-height:1.2;
 }
-.card p{color:var(--ink-muted);font-size:14.5px;line-height:1.5;max-width:42ch;text-wrap:pretty}
+.card p{color:var(--ink-muted);font-size:14.5px;line-height:1.52;max-width:44ch;text-wrap:pretty}
 .card-foot{
-  margin-top:auto;padding-top:16px;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-top:auto;padding-top:18px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
 .meta{font-size:13px;color:var(--ink-faint)}
-.chip{
-  display:inline-flex;align-items:center;height:26px;padding-inline:10px;
-  border-radius:var(--r-pill);background:var(--control);
-  color:var(--ink-muted);font-size:12px;white-space:nowrap;
-}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
-.card--soon h3{color:var(--ink-muted)}
-.card--soon p{color:var(--ink-faint)}
-
+.done-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  height:24px;padding-inline:10px;border-radius:var(--r-pill);
+  background:var(--accent-soft);color:var(--accent);
+  font-family:var(--ff-display);font-size:11.5px;font-weight:500;
+}
+.done-badge[hidden]{display:none}
+.card.is-done{border-color:rgb(143 210 122 / .28)}
+.card.is-done .dot{display:none}
 .site-footer{margin-top:auto;border-top:1px solid var(--hairline)}
 .foot{
   display:flex;align-items:center;justify-content:space-between;gap:16px;
@@ -78,7 +89,6 @@
 .stamp{color:var(--ink-faint)}
 .demo-line{display:flex;align-items:center;gap:9px}
 .demo-line img{width:18px;height:18px;display:block;flex:none;opacity:.9}
-
 @media (max-width:760px){
   .grid{grid-template-columns:1fr}
   .hero h1{font-size:clamp(33px,9vw,44px);letter-spacing:-.035em}
@@ -105,7 +115,6 @@
       </span>
     </div>
   </header>
-
   <main>
     <section class="hero wrap">
       <h1>
@@ -116,29 +125,33 @@
         </svg>one step at a time.</span>
       </h1>
       <p class="lede">Short, interactive activities for people living with cancer and their
-        caregivers/family. Discover what that lab test, cancer, or your treatment, is
-        actually doing at the biological level!</p>
-      <p class="note">Free, no sign-up. This is an unreleased demo and should not be utilized
-        as an official medical resource or advice.</p>
+        caregivers and family. Explore what a lab test, a mutation, or a treatment is
+        actually doing at the biological level — grounded in peer-reviewed research.</p>
+      <p class="note">Free, no sign-up. Progress is saved only in your browser. This is an educational demo and not medical advice.</p>
     </section>
-
     <section class="labs wrap" aria-labelledby="labs-title">
       <div class="labs-head">
-        <h2 id="labs-title">Labs</h2>
+        <h2 id="labs-title">Interactive labs</h2>
+        <div class="progress-pill" aria-live="polite">
+          <span id="progress-label">0 of 4 completed</span>
+          <span class="progress-bar" aria-hidden="true"><span class="progress-fill" id="progress-fill"></span></span>
+        </div>
       </div>
-
       <div class="grid">
-        <a class="card card--live" href="receptor-docking.html">
+        <a class="card card--live" href="receptor-docking.html" data-lab="receptor-docking">
           <div class="card-top">
             <span class="card-label">Lab 1</span>
-            <span class="dot" aria-hidden="true"></span>
+            <span class="card-status">
+              <span class="done-badge" hidden>&#10003; Completed</span>
+              <span class="dot" aria-hidden="true"></span>
+            </span>
           </div>
           <h3>Receptor docking</h3>
           <p>How a drug latches onto a cancer cell, why one changed letter of DNA can
             stop it working, and how a blood test spots the difference.</p>
           <div class="card-foot">
-            <span class="meta">5 steps · about 4 minutes</span>
-            <span class="btn btn--sm">Open lab
+            <span class="meta">5 steps · about 4 minutes · with citations</span>
+            <span class="btn btn--sm"><span class="btn-label">Open lab</span>
               <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
                 <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
@@ -146,50 +159,107 @@
           </div>
         </a>
 
-        <article class="card card--soon">
+        <a class="card card--live" href="gene-changes.html" data-lab="gene-changes">
           <div class="card-top">
             <span class="card-label">Lab 2</span>
-            <span class="chip">Coming soon</span>
+            <span class="card-status">
+              <span class="done-badge" hidden>&#10003; Completed</span>
+              <span class="dot" aria-hidden="true"></span>
+            </span>
           </div>
           <h3>Gene changes</h3>
-          <p>How one changed letter in your DNA can set a cell growing out of control.</p>
-          <div class="card-foot"><span class="meta">In design</span></div>
-        </article>
+          <p>How one changed letter in your DNA can leave a cell unaffected — or stick
+            its grow switch on and set it dividing out of control.</p>
+          <div class="card-foot">
+            <span class="meta">4 steps · about 3 minutes · with citations</span>
+            <span class="btn btn--sm"><span class="btn-label">Open lab</span>
+              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </div>
+        </a>
 
-        <article class="card card--soon">
+        <a class="card card--live" href="why-cancer-comes-back.html" data-lab="why-cancer-comes-back">
           <div class="card-top">
             <span class="card-label">Lab 3</span>
-            <span class="chip">Coming soon</span>
+            <span class="card-status">
+              <span class="done-badge" hidden>&#10003; Completed</span>
+              <span class="dot" aria-hidden="true"></span>
+            </span>
           </div>
           <h3>Why cancer comes back</h3>
-          <p>How a few cells survive treatment and grow again, and why that is
-            expected rather than anyone's fault.</p>
-          <div class="card-foot"><span class="meta">In design</span></div>
-        </article>
+          <p>How a few cells survive treatment and grow again, why that is expected
+            biology rather than anyone's fault, and how care teams adapt.</p>
+          <div class="card-foot">
+            <span class="meta">4 steps · about 4 minutes · with citations</span>
+            <span class="btn btn--sm"><span class="btn-label">Open lab</span>
+              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </div>
+        </a>
 
-        <article class="card card--soon">
+        <a class="card card--live" href="finding-your-dose.html" data-lab="finding-your-dose">
           <div class="card-top">
             <span class="card-label">Lab 4</span>
-            <span class="chip">Coming soon</span>
+            <span class="card-status">
+              <span class="done-badge" hidden>&#10003; Completed</span>
+              <span class="dot" aria-hidden="true"></span>
+            </span>
           </div>
           <h3>Finding your dose</h3>
-          <p>Why more drug is not always better, and how your team settles on an amount.</p>
-          <div class="card-foot"><span class="meta">In design</span></div>
-        </article>
+          <p>Why more drug is not always better, and how modern oncology teams balance
+            tumor control with livable side effects.</p>
+          <div class="card-foot">
+            <span class="meta">4 steps · about 4 minutes · with citations</span>
+            <span class="btn btn--sm"><span class="btn-label">Open lab</span>
+              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </div>
+        </a>
       </div>
     </section>
   </main>
-
   <footer class="site-footer">
     <div class="foot wrap">
       <p class="demo-line">
         <img src="codethecure-logo.png" alt="" width="18" height="18">
         <span>This is a demo built by CodeTheCure Labs.</span>
       </p>
-      <p class="stamp">Last updated November 28th</p>
+      <p class="stamp">4 interactive labs · peer-reviewed citations included</p>
     </div>
   </footer>
 </div>
 <div class="grain" aria-hidden="true"></div>
+<script src="lab-progress.js"></script>
+<script>
+"use strict";
+(function () {
+  if (!window.OncoLab) return;
+  var cards = Array.prototype.slice.call(document.querySelectorAll("[data-lab]"));
+  var ids = cards.map(function (c) { return c.getAttribute("data-lab"); });
+  var doneCount = 0;
+  cards.forEach(function (card) {
+    var id = card.getAttribute("data-lab");
+    var info = window.OncoLab.getLab(id);
+    if (info.completed) {
+      doneCount++;
+      card.classList.add("is-done");
+      var badge = card.querySelector(".done-badge");
+      if (badge) badge.hidden = false;
+      var label = card.querySelector(".btn-label");
+      if (label) label.textContent = "Replay lab";
+    }
+  });
+  var labelEl = document.getElementById("progress-label");
+  var fillEl = document.getElementById("progress-fill");
+  if (labelEl) labelEl.textContent = doneCount + " of " + ids.length + " completed";
+  if (fillEl) fillEl.style.width = Math.round((doneCount / ids.length) * 100) + "%";
+})();
+</script>
 </body>
 </html>

@@ -9,219 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<style>
-:root{
-  --fig-label:rgb(242 244 241 / .42);
-  --fig-mem:rgb(242 244 241 / .16);
-  --fig-edge:#8a928b;
-  --fig-pocket:#a2aba2;
-}
-.app{height:100dvh;display:grid;grid-template-rows:64px minmax(0,1fr)}
-
-/* ── step control ────────────────────────────────── */
-.steps{
-  position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
-  gap:2px;width:min(100%,640px);margin-inline:auto;padding:4px;
-  border-radius:14px;background:var(--track);
-}
-.step{
-  position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;
-  min-height:44px;padding-inline:10px;border-radius:10px;
-  color:var(--ink-muted);font-family:var(--ff-display);font-size:13.5px;font-weight:500;
-  letter-spacing:-.005em;white-space:nowrap;
-  transition:color 160ms var(--ease);
-}
-.step .n{font-size:11px;font-weight:500;opacity:.64;font-variant-numeric:tabular-nums}
-.step[aria-current="step"]{color:var(--ink)}
-.step:active{transform:scale(.985)}
-@media (hover:hover){.step:hover{color:var(--ink)}}
-.step-thumb{
-  position:absolute;top:4px;left:0;height:calc(100% - 8px);width:0;border-radius:10px;
-  background:var(--surface-4);box-shadow:var(--shadow-thumb);pointer-events:none;
-  transition:transform 320ms var(--ease),width 320ms var(--ease);
-}
-
-/* ── next-step cue ───────────────────────────────── */
-.next-cue{
-  position:fixed;z-index:40;width:26px;height:26px;pointer-events:none;
-  color:var(--accent);filter:drop-shadow(0 3px 12px rgb(0 0 0 / .7));
-  opacity:0;transition:opacity 220ms var(--ease);
-}
-.next-cue.on{opacity:1}
-.next-cue svg{display:block;width:100%;height:100%;animation:cue 1.05s var(--ease) infinite}
-@keyframes cue{
-  0%,100%{transform:translateY(1px);opacity:.5}
-  50%{transform:translateY(-5px);opacity:1}
-}
-@media (prefers-reduced-motion:reduce){
-  .next-cue svg{animation:none;opacity:1;transform:none}
-}
-
-/* ── main ────────────────────────────────────────── */
-.main{
-  display:grid;grid-template-columns:minmax(0,1fr) clamp(316px,27vw,392px);
-  gap:clamp(22px,3vw,40px);min-height:0;
-  padding:0 clamp(16px,4vw,40px) clamp(14px,2.4vw,28px);
-}
-
-/* ── figure ──────────────────────────────────────── */
-.figure{
-  display:flex;flex-direction:column;min-height:0;
-  padding:22px clamp(14px,1.8vw,24px) 18px;
-  background:var(--surface-1);border-radius:var(--r-panel);
-}
-.figure-head{flex:none;margin-bottom:18px}
-.fig-title{
-  margin-top:10px;
-  font-family:var(--ff-display);font-size:clamp(23px,2.25vw,33px);font-weight:400;
-  line-height:1.1;letter-spacing:-.04em;text-wrap:balance;
-}
-.fig-lede{
-  margin-top:12px;max-width:62ch;color:var(--ink-muted);
-  font-size:15.5px;line-height:1.6;text-wrap:pretty;
-}
-.screen{
-  flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;
-  background:var(--bg);border-radius:var(--r-card);padding:4px;
-}
-.screen svg{display:block;width:100%;height:100%}
-.screen > svg{animation:materialize 320ms var(--ease) both}
-
-.figure-foot{
-  flex:none;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
-  padding-top:16px;
-}
-.hint{color:var(--ink-muted);font-size:14px;line-height:1.45;text-wrap:pretty}
-.legend{margin-left:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.lg{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-muted)}
-.lg i{width:8px;height:8px;border-radius:50%;display:block;flex:none}
-
-/* ── rail ────────────────────────────────────────── */
-.rail{
-  display:flex;flex-direction:column;gap:22px;min-width:0;min-height:0;overflow:auto;
-  padding:6px 4px 4px 0;scrollbar-width:thin;scrollbar-color:var(--surface-3) transparent;
-}
-.rail-block{padding-top:20px;border-top:1px solid var(--hairline)}
-.rail-block:first-child{padding-top:0;border-top:0}
-.rail-h{
-  font-family:var(--ff-display);font-size:11.5px;font-weight:500;
-  letter-spacing:.1em;color:var(--ink-faint);margin-bottom:10px;
-}
-.short{color:var(--ink);font-size:15.5px;line-height:1.5;text-wrap:pretty}
-.rows{display:flex;flex-direction:column}
-.row{
-  display:flex;align-items:baseline;justify-content:space-between;gap:14px;
-  padding:9px 0;border-top:1px solid var(--hairline);font-size:14px;
-}
-.row:first-child{border-top:0;padding-top:0}
-.row-k{color:var(--ink-muted)}
-.row-v{
-  font-family:var(--ff-display);font-weight:500;letter-spacing:-.005em;
-  font-variant-numeric:tabular-nums;color:var(--ink);
-}
-.row-v.ok{color:var(--accent)}
-.row-v.bad{color:var(--danger)}
-.row-v.warn{color:var(--warn)}
-.row-v.idle{color:var(--ink-muted)}
-
-/* ── disclosure ──────────────────────────────────── */
-.rail-block--more{padding-top:0;border-top:0}
-.more{background:var(--surface-1);border-radius:var(--r-card);overflow:hidden;
-  transition:background-color 200ms var(--ease)}
-.more[open]{background:var(--surface-2)}
-.more summary{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  min-height:48px;padding:0 16px;list-style:none;cursor:pointer;
-  font-family:var(--ff-display);font-size:13.5px;font-weight:500;
-  letter-spacing:-.005em;color:var(--ink-muted);
-}
-.more summary::-webkit-details-marker{display:none}
-.more[open] summary{color:var(--ink)}
-.more summary svg{width:15px;height:15px;flex:none;transition:transform 200ms var(--ease)}
-.more[open] summary svg{transform:rotate(45deg)}
-.more-body{padding:2px 16px 16px}
-.more-body ul{display:flex;flex-direction:column;gap:10px}
-.more-body li{
-  position:relative;padding-left:12px;color:var(--ink-muted);
-  font-size:13.5px;line-height:1.5;text-wrap:pretty;
-}
-.more-body li::before{
-  content:"";position:absolute;left:0;top:.66em;width:4px;height:1px;
-  background:var(--hairline-strong);
-}
-.rail-note{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline);
-  color:var(--ink-muted);font-size:13.5px;line-height:1.5}
-.fine{margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--ink-faint)}
-
-/* ── figure type ─────────────────────────────────── */
-.screen text{font-family:var(--ff-display)}
-.ann{font-size:10.5px;fill:var(--fig-label)}
-.ann.warm{fill:rgb(143 210 122 / .88)}
-.ann.alarm{fill:rgb(255 107 138 / .9)}
-.ann.ink{fill:var(--ink-muted)}
-.tick{font-size:11px;fill:var(--fig-label);font-variant-numeric:tabular-nums}
-
-.screen [role="button"],.screen [role="slider"]{outline:none}
-.screen .focus-ring{opacity:0;transition:opacity .15s ease}
-.screen [role="button"]:focus-visible .focus-ring,
-.screen [role="slider"]:focus-visible .focus-ring{opacity:1}
-.screen [role="button"]:hover{opacity:.94}
-
-/* ── completion overlay ──────────────────────────── */
-.finish{
-  position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;
-  background:rgb(6 7 7 / .74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
-  opacity:0;transition:opacity 280ms var(--ease);
-}
-.finish[hidden]{display:none}
-.finish.on{opacity:1}
-.finish-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.finish-card{
-  position:relative;z-index:2;max-width:430px;width:100%;
-  padding:30px 30px 26px;background:var(--surface-2);
-  border-radius:var(--r-panel);box-shadow:var(--shadow-panel,0 30px 80px rgb(0 0 0 / .55));
-  transform:translateY(10px) scale(.985);transition:transform 320ms var(--ease);
-}
-.finish.on .finish-card{transform:none}
-.finish-card h2{
-  margin-top:10px;font-family:var(--ff-display);font-size:30px;font-weight:400;
-  line-height:1.08;letter-spacing:-.04em;text-wrap:balance;
-}
-.finish-lede{margin-top:14px;color:var(--ink-muted);font-size:15px;line-height:1.55;text-wrap:pretty}
-.finish-actions{display:flex;align-items:center;gap:10px;margin-top:22px}
-.finish .fine{margin-top:16px}
-
-/* ── responsive ──────────────────────────────────── */
-@media (max-width:1080px){
-  .app{height:auto;min-height:100dvh;grid-template-rows:auto minmax(0,1fr)}
-  .topbar{flex-wrap:wrap;padding-block:14px;gap:12px 16px}
-  .steps{order:3;width:100%;margin-inline:0;overflow:auto}
-  .main{grid-template-columns:minmax(0,1fr);gap:28px;padding-bottom:32px}
-  .figure{padding:20px 20px 16px}
-  .screen{flex:none;aspect-ratio:1.9;height:auto}
-  .rail{overflow:visible;padding:0}
-}
-@media (max-width:760px){
-  .brand b{font-size:15.5px}
-  .step{min-height:42px;font-size:12px;padding-inline:6px;gap:5px}
-  .step .n{display:none}
-  .figure-head{margin-bottom:14px}
-  .fig-title{font-size:23px;letter-spacing:-.03em}
-  .fig-lede{font-size:14.5px;line-height:1.55}
-  .figure-foot{flex-direction:column;align-items:stretch;gap:12px}
-  .btn{width:100%}
-  .finish-actions{flex-direction:column;align-items:stretch}
-  .finish-actions .ghost{width:100%;justify-content:center}
-  .finish-card{padding:26px 22px 22px;border-radius:18px}
-  .legend{margin-left:0;gap:14px}
-}
-@media (max-width:640px){
-  .screen .ann:not(.tl){display:none}
-  .screen line.leader{display:none}
-  .screen .tick{font-size:24px}
-  .screen .tip{display:none}
-}
-</style>
+<link rel="stylesheet" href="lab.css">
 </head>
 <body>
 <div class="app">
@@ -256,8 +44,28 @@
             <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
+        <div class="foot-nav" aria-label="Step navigation">
+          <button class="nav-btn" id="prevStep" type="button" aria-label="Previous step">
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M9.5 6h-7M5.4 3.2 2.6 6l2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Prev</span>
+          </button>
+          <button class="nav-btn nav-btn--next" id="nextStep" type="button" aria-label="Next step">
+            <span>Next</span>
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
         <p class="hint" id="hint"></p>
         <div class="legend" id="legend"></div>
+      </div>
+      <div class="kbd-bar" aria-hidden="true">
+        <span><kbd>&#8592;</kbd><kbd>&#8594;</kbd> switch step</span>
+        <span><kbd>Space</kbd> run action</span>
+        <span><kbd>M</kbd> detail &amp; citations</span>
+        <span><kbd>R</kbd> restart</span>
       </div>
     </section>
 
@@ -273,14 +81,18 @@
       <section class="rail-block rail-block--more">
         <details class="more" id="more">
           <summary>
-            <span>More detail</span>
+            <span class="more-sum-left">
+              <span>More detail</span>
+              <span class="cite-count" id="citeCount" hidden></span>
+            </span>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
             </svg>
           </summary>
           <div class="more-body">
-            <ul id="facts"></ul>
+            <ul class="facts" id="facts"></ul>
             <p class="rail-note" id="note"></p>
+            <div class="citations" id="citations"></div>
             <p class="fine">Illustrative schematic, not patient data</p>
           </div>
         </details>
@@ -296,18 +108,21 @@
     <p class="finish-lede">A drug that fits, one letter of DNA that changes its target, and the
       blood test that shows the response fading. That is the loop many targeted treatments
       run into.</p>
+    <p class="finish-meta">&#10003; Progress saved · 5 of 5 steps explored</p>
     <div class="finish-actions">
-      <a class="btn" href="index.html">Back to all labs
+      <a class="btn" href="gene-changes.html">Next lab: Gene changes
         <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
           <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </a>
+      <a class="ghost" href="index.html">All labs</a>
       <button class="ghost" id="again" type="button">Run it again</button>
     </div>
     <p class="fine">Illustrative schematic, not patient data</p>
   </div>
 </div>
 <div class="grain" aria-hidden="true"></div>
+<script src="lab-progress.js"></script>
 <script>
 "use strict";
 const $=(s,r=document)=>r.querySelector(s);
@@ -348,7 +163,12 @@ const SCENES=[
       {k:"Gene", v:"no changes", tone:"idle"},
       {k:"Drug", v:"not attached", tone:"idle"}
     ],
-    note:"Fit is everything: a snug groove holds, a loose one lets go."
+    note:"Fit is everything: a snug groove holds, a loose one lets go.",
+    toast:"Drug locked into the protein groove.",
+    citations:[
+      {title:"EGFR mutation and resistance of non-small-cell lung cancer to gefitinib", meta:"Kobayashi S, et al. N Engl J Med. 2005;352(8):786-792 · PMID 15728811", url:"https://pubmed.ncbi.nlm.nih.gov/15728811/", linkLabel:"View on PubMed ↗"},
+      {title:"Acquired resistance of lung adenocarcinomas to gefitinib or erlotinib is associated with a second mutation in the EGFR kinase domain", meta:"Pao W, et al. PLoS Med. 2005;2(3):e73 · PMID 15737014", url:"https://pubmed.ncbi.nlm.nih.gov/15737014/", linkLabel:"View on PubMed ↗"}
+    ]
   },
   {
     label:"DNA",
@@ -368,7 +188,12 @@ const SCENES=[
       {k:"Protein", v:"normal", tone:"idle"},
       {k:"Effect", v:"none yet", tone:"idle"}
     ],
-    note:"This is the same event as the next step, seen one level deeper."
+    note:"This is the same event as the next step, seen one level deeper.",
+    toast:"Point mutation spotted: one letter changed.",
+    citations:[
+      {title:"The cancer genome", meta:"Stratton MR, Campbell PJ, Futreal PA. Nature. 2009;458(7239):719-724 · PMID 19360079", url:"https://pubmed.ncbi.nlm.nih.gov/19360079/", linkLabel:"View on PubMed ↗"},
+      {title:"Cancer genome landscapes", meta:"Vogelstein B, et al. Science. 2013;339(6127):1546-1558 · PMID 23539594", url:"https://pubmed.ncbi.nlm.nih.gov/23539594/", linkLabel:"View on PubMed ↗"}
+    ]
   },
   {
     label:"Mutation",
@@ -388,7 +213,12 @@ const SCENES=[
       {k:"Gene", v:"one letter changed", tone:"warn"},
       {k:"Groove", v:"original", tone:"idle"}
     ],
-    note:"One letter in DNA becomes one changed piece in the protein."
+    note:"One letter in DNA becomes one changed piece in the protein.",
+    toast:"Groove shape changed by one building block.",
+    citations:[
+      {title:"EGFR mutation and resistance of non-small-cell lung cancer to gefitinib", meta:"Kobayashi S, et al. N Engl J Med. 2005;352(8):786-792 · PMID 15728811", url:"https://pubmed.ncbi.nlm.nih.gov/15728811/", linkLabel:"View on PubMed ↗"},
+      {title:"Acquired resistance of lung adenocarcinomas to gefitinib or erlotinib is associated with a second mutation in the EGFR kinase domain", meta:"Pao W, et al. PLoS Med. 2005;2(3):e73 · PMID 15737014", url:"https://pubmed.ncbi.nlm.nih.gov/15737014/", linkLabel:"View on PubMed ↗"}
+    ]
   },
   {
     label:"Resistance",
@@ -408,7 +238,13 @@ const SCENES=[
       {k:"Gene", v:"changed", tone:"warn"},
       {k:"Drug", v:"on its way", tone:"warn"}
     ],
-    note:"On-target resistance: the drug is present, the target itself changed."
+    note:"On-target resistance: the drug is present, the target itself changed.",
+    toast:"Drug bounced off the altered groove.",
+    toastTone:"bad",
+    citations:[
+      {title:"AZD9291 in EGFR inhibitor-resistant non-small-cell lung cancer", meta:"Jänne PA, et al. N Engl J Med. 2015;372(18):1689-1699 · PMID 25923549", url:"https://pubmed.ncbi.nlm.nih.gov/25923549/", linkLabel:"View on PubMed ↗"},
+      {title:"Osimertinib or platinum-pemetrexed in EGFR T790M-positive lung cancer (AURA3)", meta:"Mok TS, et al. N Engl J Med. 2017;376(7):629-640 · PMID 28199328", url:"https://pubmed.ncbi.nlm.nih.gov/28199328/", linkLabel:"View on PubMed ↗"}
+    ]
   },
   {
     label:"Detection",
@@ -428,19 +264,27 @@ const SCENES=[
       {k:"Tumour DNA", v:"0.93", tone:"warn"},
       {k:"Trend", v:"high at start", tone:"bad"}
     ],
-    note:"Schematic curve. Real results vary by cancer type and test."
+    note:"Schematic curve. Real results vary by cancer type and test.",
+    toast:"Timeline complete — blood test trend revealed.",
+    citations:[
+      {title:"Phylogenetic ctDNA analysis depicts early-stage lung cancer evolution (TRACERx)", meta:"Abbosh C, et al. Nature. 2017 · PMID 28445469", url:"https://pubmed.ncbi.nlm.nih.gov/28445469/", linkLabel:"View on PubMed ↗"},
+      {title:"Circulating tumor DNA analysis detects minimal residual disease and predicts recurrence in stage II colon cancer", meta:"Tie J, et al. Sci Transl Med. 2016;8(346):346ra92 · PMID 27384348", url:"https://pubmed.ncbi.nlm.nih.gov/27384348/", linkLabel:"View on PubMed ↗"}
+    ]
   }
 ];
 
 /* ── chrome ──────────────────────────────────────── */
+const LAB_ID="receptor-docking";
 const stage=$("#stage"), actBtn=$("#action"), actLabel=$("#actionLabel");
+const prevBtn=$("#prevStep"), nextBtn=$("#nextStep");
 let cur=-1, primaryAction=null, rowEls=[];
+const doneSteps=new Set((window.OncoLab?window.OncoLab.getLab(LAB_ID).steps:[]));
 
 const tabs=$("#tabs");
 SCENES.forEach((s,i)=>{
   const b=document.createElement("button");
   b.type="button"; b.className="step";
-  b.innerHTML=`<span class="n">${i+1}</span><span>${s.label}</span>`;
+  b.innerHTML=`<span class="n"><span>${i+1}</span></span><span>${s.label}</span>`;
   b.addEventListener("click",()=>go(i));
   tabs.appendChild(b);
 });
@@ -448,6 +292,27 @@ const tabBtns=[...tabs.querySelectorAll(".step")];
 const thumb=document.createElement("span");
 thumb.className="step-thumb"; thumb.setAttribute("aria-hidden","true");
 tabs.appendChild(thumb);
+const progressTrack=document.createElement("div");
+progressTrack.className="steps-track"; progressTrack.setAttribute("aria-hidden","true");
+const progressFill=document.createElement("span");
+progressFill.className="steps-fill";
+progressTrack.appendChild(progressFill);
+tabs.appendChild(progressTrack);
+
+function syncStepState(){
+  tabBtns.forEach((b,k)=>{
+    b.classList.toggle("is-done", doneSteps.has(k));
+    if(k===cur) b.setAttribute("aria-current","step");
+    else b.removeAttribute("aria-current");
+  });
+  const pct=Math.round((doneSteps.size/SCENES.length)*100);
+  progressFill.style.width=pct+"%";
+  if(prevBtn) prevBtn.disabled=(cur<=0);
+  if(nextBtn){
+    nextBtn.disabled=(cur>=SCENES.length-1);
+    nextBtn.classList.toggle("ready", doneSteps.has(cur) && cur<SCENES.length-1);
+  }
+}
 
 function moveThumb(){
   const b=tabBtns[cur];
@@ -506,6 +371,12 @@ function finish(){
   primaryAction=null;
   actBtn.disabled=true;
   actLabel.textContent=SCENES[cur].done;
+  doneSteps.add(cur);
+  if(window.OncoLab){
+    window.OncoLab.markStepDone(LAB_ID, cur, SCENES.length);
+    window.OncoLab.showToast(stage, SCENES[cur].toast || SCENES[cur].done, SCENES[cur].toastTone);
+  }
+  syncStepState();
   showCue();
 }
 
@@ -552,6 +423,9 @@ function confettiBurst(dur){
 function celebrate(){
   if(labDone) return;
   labDone=true;
+  if(window.OncoLab) window.OncoLab.markLabDone(LAB_ID, SCENES.length);
+  for(let i=0;i<SCENES.length;i++) doneSteps.add(i);
+  syncStepState();
   finishEl.hidden=false;
   requestAnimationFrame(()=>finishEl.classList.add("on"));
   if(!RED) confettiBurst(3400);
@@ -564,16 +438,19 @@ function closeFinish(){
 $("#again").addEventListener("click",()=>{ closeFinish(); go(0); });
 finishEl.addEventListener("click",e=>{ if(e.target===finishEl) closeFinish(); });
 actBtn.addEventListener("click",()=>{ if(primaryAction) primaryAction(); });
-
+if(prevBtn) prevBtn.addEventListener("click",()=>go(cur-1));
+if(nextBtn) nextBtn.addEventListener("click",()=>go(cur+1));
 $("#reset").addEventListener("click",()=>go(0));
-document.addEventListener("keydown",e=>{
-  const tag=(e.target.tagName||"").toLowerCase();
-  if(tag==="input"||tag==="textarea") return;
-  if(e.target.closest && e.target.closest('[role="slider"]')) return;
-  if(e.key==="Escape" && !finishEl.hidden){ closeFinish(); return; }
-  if(e.key==="ArrowRight") go(cur+1);
-  if(e.key==="ArrowLeft") go(cur-1);
-});
+if(window.OncoLab){
+  window.OncoLab.bindShortcuts({
+    onEscape:()=>{ if(!finishEl.hidden) closeFinish(); },
+    onNext:()=>go(cur+1),
+    onPrev:()=>go(cur-1),
+    onAct:()=>{ if(primaryAction) primaryAction(); },
+    onMore:()=>{ const m=$("#more"); m.open=!m.open; },
+    onReset:()=>go(0)
+  });
+}
 
 /* ── receptor figure ─────────────────────────────── */
 /* Silhouette: an irregular, lobed outline instead of a smooth cloud. The path
@@ -1267,6 +1144,9 @@ function go(i){
   $("#short").textContent=S.short;
   $("#note").textContent=S.note;
   $("#facts").innerHTML=S.facts.map(f=>`<li>${f}</li>`).join("");
+  if(window.OncoLab){
+    window.OncoLab.renderCitations($("#citations"), S.citations, $("#citeCount"));
+  }
   $("#more").open=false;
   actLabel.textContent=S.action;
   actBtn.disabled=false;
@@ -1275,10 +1155,7 @@ function go(i){
   setHint(S.hint);
   replay($(".figure-head"));
 
-  tabBtns.forEach((b,k)=>{
-    if(k===cur) b.setAttribute("aria-current","step");
-    else b.removeAttribute("aria-current");
-  });
+  syncStepState();
   requestAnimationFrame(moveThumb);
 
   stage.innerHTML="";
@@ -1291,6 +1168,28 @@ function go(i){
     const scene=protein(cur>=3);
     stage.appendChild(scene);
     if(cur===2) addResidue(scene); else addDrug(scene,cur===3);
+  }
+  if(!doneSteps.has(cur)){
+    const target=stage.querySelector('[role="button"]');
+    if(target && target.getBBox){
+      requestAnimationFrame(()=>{
+        try{
+          const bb=target.getBBox();
+          if(bb.width>0 && bb.height>0){
+            const halo=mk("circle",{
+              class:"pulse-halo"+(cur===3?" alarm":""),
+              cx:bb.x+bb.width/2,
+              cy:bb.y+bb.height/2,
+              r:Math.max(bb.width,bb.height)/2+10
+            });
+            target.parentNode.insertBefore(halo, target);
+            const clearHalo=()=>halo.remove();
+            target.addEventListener("click",clearHalo,{once:true});
+            actBtn.addEventListener("click",clearHalo,{once:true});
+          }
+        }catch(_){}
+      });
+    }
   }
 }
 
