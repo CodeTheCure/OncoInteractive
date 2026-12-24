@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Finding your dose — OncoInteractive</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b0c0b'/><path d='M16 5.5 25.5 11v10L16 26.5 6.5 21V11z' fill='none' stroke='%238fd27a' stroke-width='2'/><circle cx='16' cy='16' r='3.4' fill='%238fd27a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="OncoInteractive — all labs">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M16 2.8 27.4 9.4v13.2L16 29.2 4.6 22.6V9.4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="16" cy="16" r="8.2" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3.4" opacity=".55"/>
+        <circle cx="16" cy="16" r="4.2" fill="currentColor"/>
+      </svg>
+      <b>OncoInteractive</b>
+    </a>
+    <nav class="steps" id="tabs" aria-label="Story steps"></nav>
+    <div class="topbar-actions">
+      <a class="ghost" href="index.html">All labs</a>
+      <button class="ghost" id="reset" type="button">Restart</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="figure" aria-labelledby="title">
+      <div class="figure-head">
+        <p class="kicker" id="kicker"></p>
+        <h1 class="fig-title" id="title"></h1>
+        <p class="fig-lede" id="lede" aria-live="polite"></p>
+      </div>
+      <div class="screen" id="stage"></div>
+      <div class="lab-controls" id="controls">
+        <div class="slider-bar">
+          <label for="doseRange">Daily dose</label>
+          <input class="range" id="doseRange" type="range" min="10" max="180" step="5" value="80">
+          <output id="doseOut">80 mg</output>
+        </div>
+      </div>
+      <div class="figure-foot">
+        <button class="btn" id="action" type="button">
+          <span id="actionLabel">Highlight the curves</span>
+          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="foot-nav" aria-label="Step navigation">
+          <button class="nav-btn" id="prevStep" type="button" aria-label="Previous step">
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M9.5 6h-7M5.4 3.2 2.6 6l2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Prev</span>
+          </button>
+          <button class="nav-btn nav-btn--next" id="nextStep" type="button" aria-label="Next step">
+            <span>Next</span>
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+        <p class="hint" id="hint"></p>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="kbd-bar" aria-hidden="true">
+        <span><kbd>&#8592;</kbd><kbd>&#8594;</kbd> switch step</span>
+        <span><kbd>Space</kbd> run action</span>
+        <span><kbd>M</kbd> detail &amp; citations</span>
+        <span><kbd>R</kbd> restart</span>
+      </div>
+    </section>
+
+    <aside class="rail" aria-label="Context and readout">
+      <section class="rail-block">
+        <h2 class="rail-h">In short</h2>
+        <p class="short" id="short"></p>
+      </section>
+      <section class="rail-block">
+        <h2 class="rail-h">At a glance</h2>
+        <div class="rows" id="rows"></div>
+      </section>
+      <section class="rail-block rail-block--more">
+        <details class="more" id="more">
+          <summary>
+            <span class="more-sum-left">
+              <span>More detail</span>
+              <span class="cite-count" id="citeCount" hidden></span>
+            </span>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </summary>
+          <div class="more-body">
+            <ul class="facts" id="facts"></ul>
+            <p class="rail-note" id="note"></p>
+            <div class="citations" id="citations"></div>
+            <p class="fine">Illustrative curves, not prescribing guidance</p>
+          </div>
+        </details>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="finish" id="finish" hidden>
+  <canvas class="finish-canvas" id="confetti" aria-hidden="true"></canvas>
+  <div class="finish-card" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+    <p class="kicker">Lab 4 complete · Series finished</p>
+    <h2 id="finish-title">Less can be just as strong.</h2>
+    <p class="finish-lede">Modern cancer dosing aims for the sweet spot where a drug controls
+      the tumor while keeping day-to-day life livable. Adjusting a dose down is not giving up
+      — it helps people stay on effective treatment safely.</p>
+    <p class="finish-meta">&#10003; All 4 labs explored · Progress saved locally</p>
+    <div class="finish-actions">
+      <a class="btn" href="index.html">Back to all labs
+        <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M2.5 6h7M6.6 3.2 9.4 6l-2.8 2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <button class="ghost" id="again" type="button">Run it again</button>
+    </div>
+    <p class="fine">Illustrative curves, not prescribing guidance</p>
+  </div>
+</div>
+<div class="grain" aria-hidden="true"></div>
+
+<script src="lab-progress.js"></script>
+<script>
+"use strict";
+const LAB_ID = "finding-your-dose";
+const $ = (s, r = document) => r.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const mk = (n, a = {}) => {
+  const e = document.createElementNS(NS, n);
+  for (const k in a) e.setAttribute(k, a[k]);
+  return e;
+};
+const RED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const C = {
+  ink: css("--ink"),
+  muted: css("--ink-muted"),
+  faint: css("--ink-faint"),
+  accent: css("--accent"),
+  warn: css("--warn"),
+  danger: css("--danger"),
+  surface1: css("--surface-1"),
+  surface2: css("--surface-2"),
+  hair: "rgb(242 244 241 / .13)",
+  soft: "rgb(242 244 241 / .24)",
+};
+
+// Illustrative sigmoid curves for educational visualization (dose 10..180 mg)
+const efficacyAt = d => Math.round(94 / (1 + Math.exp(-(d - 42) / 14)));
+const toxicityAt = d => Math.round(95 / (1 + Math.exp(-(d - 122) / 22)));
+
+const CITES = {
+  shah: {
+    title: "The drug-dosing conundrum in oncology — when less is more",
+    meta: "Shah M, Rahman A, Theoret MR, Pazdur R. N Engl J Med. 2021;385(16):1445-1447 · PMID 34623789",
+    url: "https://pubmed.ncbi.nlm.nih.gov/34623789/",
+    linkLabel: "View on PubMed \u2197",
+  },
+  optimus: {
+    title: "Project Optimus: Reforming the dose optimization and dose selection paradigm in oncology",
+    meta: "U.S. Food and Drug Administration (FDA) Oncology Center of Excellence",
+    url: "https://www.fda.gov/about-fda/oncology-center-excellence/project-optimus",
+    linkLabel: "Visit FDA page \u2197",
+  },
+};
+
+const SCENES = [
+  {
+    label: "Two curves",
+    titleA: "Every medicine balances",
+    titleB: "two curves",
+    lede: "A cancer drug sits between two rising lines: tumor control (green) and side effects (rose). Notice how tumor control flattens out early — while side effects keep climbing as the dose rises.",
+    short: "Modern targeted drugs often reach near-maximum benefit well before the highest tolerable dose.",
+    action: "Explore at 80 mg",
+    done: "Curves explored",
+    hint: "Drag the Daily dose slider below to move along both curves.",
+    legend: [[C.accent, "tumor control"], [C.danger, "side effects"], [C.warn, "optimal window"]],
+    defaultDose: 40,
+    facts: [
+      "The gap between strong tumor control and severe side effects is called the therapeutic window.",
+      "Targeted therapies hit specific switches; once those switches are saturated, extra drug adds toxicity faster than benefit.",
+      "Every person clears medicine slightly differently, which is why symptoms guide real-world adjustments.",
+    ],
+    note: "Drag the slider freely at any step to see how both numbers move together.",
+    toast: "Notice how the green curve plateaus while side effects keep climbing.",
+    citations: [CITES.shah, CITES.optimus],
+  },
+  {
+    label: "Too little",
+    titleA: "Under-dosing leaves",
+    titleB: "the target open",
+    lede: "At very low doses, not enough medicine reaches the tumor to keep its grow switch turned off. Side effects feel mild, yet the tumor retains room to keep dividing.",
+    short: "If the dose is too low, the drug may not occupy enough target receptors to hold cancer back.",
+    action: "Jump to 20 mg",
+    done: "Under-dose checked",
+    hint: "See the tumor control percentage drop sharply at 20 mg.",
+    legend: [[C.accent, "tumor control"], [C.danger, "side effects"]],
+    defaultDose: 20,
+    facts: [
+      "Early-phase trials measure blood drug levels (pharmacokinetics) to confirm a dose reaches active levels.",
+      "Staying consistently at an effective dose often matters more than brief peaks.",
+      "Never change your dose on your own — always talk through side effects with your care team.",
+    ],
+    note: "Finding the floor tells teams how low a dose can go without losing real benefit.",
+    toast: "At 20 mg, side effects are low — yet tumor control drops too far.",
+    toastTone: "warn",
+    citations: [CITES.optimus, CITES.shah],
+  },
+  {
+    label: "Old rule",
+    titleA: "Maximum tolerated",
+    titleB: "is rarely optimal",
+    lede: "Older chemotherapy dosing pushed to the highest amount people could tolerate (MTD). Compare 160 mg to 80 mg: tumor control barely budges, while severe side effects jump dramatically.",
+    short: "For targeted drugs and immunotherapies, more drug often adds side effects without extra benefit.",
+    action: "Jump to 160 mg (MTD)",
+    done: "MTD trade-off seen",
+    hint: "Compare 160 mg against 80 mg on the chart.",
+    legend: [[C.accent, "plateaued benefit"], [C.danger, "toxicity spike"]],
+    defaultDose: 160,
+    facts: [
+      "MTD dosing was invented decades ago for traditional cytotoxic chemotherapy.",
+      "High toxicity causes skipped doses, treatment breaks, and reduced quality of life.",
+      "FDA's Project Optimus urges drug developers to compare multiple lower doses early in trials.",
+    ],
+    note: "When the green line is already flat, pushing further right mostly buys harder side effects.",
+    toast: "160 mg barely adds tumor control, yet spikes side effects sharply.",
+    toastTone: "bad",
+    citations: [CITES.shah, CITES.optimus],
+  },
+  {
+    label: "Sweet spot",
+    titleA: "Settling on a dose",
+    titleB: "you can live with",
+    lede: "Around 80 mg sits the optimal biological dose: nearly all the tumor control of 160 mg, with a fraction of the side effects. Dose reductions during care are about staying strong on treatment — never giving up.",
+    short: "The best dose is the one that controls cancer effectively and lets you stay on treatment comfortably.",
+    action: "Snap to 80 mg",
+    done: "Sweet spot found",
+    hint: "Snap to 80 mg to see the balanced window and finish the series.",
+    legend: [[C.accent, "strong control"], [C.danger, "lower side effects"], [C.warn, "optimal window"]],
+    defaultDose: 115,
+    facts: [
+      "Lowering a dose for persistent side effects often preserves tumor control while restoring daily energy.",
+      "Patient-reported side effects play a growing role alongside scans and lab numbers.",
+      "Every question about fatigue, nausea, or rash helps your team personalize your plan.",
+    ],
+    note: "Illustrative educational curves. Your oncology team sets real doses using clinical trial data and your labs.",
+    toast: "Optimal window found — all 4 OncoInteractive labs complete!",
+    citations: [CITES.optimus, CITES.shah],
+  },
+];
+
+const stage = $("#stage"), slider = $("#doseRange"), doseOut = $("#doseOut");
+const actBtn = $("#action"), actLabel = $("#actionLabel");
+const prevBtn = $("#prevStep"), nextBtn = $("#nextStep");
+const finishEl = $("#finish"), tabs = $("#tabs");
+const doneSteps = new Set(window.OncoLab ? window.OncoLab.getLab(LAB_ID).steps : []);
+let cur = -1, primaryAction = null, rowEls = [], labDone = false;
+
+SCENES.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "step";
+  b.innerHTML = `<span class="n"><span>${i + 1}</span></span><span>${s.label}</span>`;
+  b.addEventListener("click", () => go(i));
+  tabs.appendChild(b);
+});
+const tabBtns = [...tabs.querySelectorAll(".step")];
+const thumb = document.createElement("span");
+thumb.className = "step-thumb"; thumb.setAttribute("aria-hidden", "true");
+tabs.appendChild(thumb);
+const progressTrack = document.createElement("div");
+progressTrack.className = "steps-track"; progressTrack.setAttribute("aria-hidden", "true");
+const progressFill = document.createElement("span");
+progressFill.className = "steps-fill";
+progressTrack.appendChild(progressFill);
+tabs.appendChild(progressTrack);
+
+function moveThumb() {
+  const b = tabBtns[cur]; if (!b || !b.offsetWidth) return;
+  thumb.style.width = b.offsetWidth + "px";
+  thumb.style.transform = `translateX(${b.offsetLeft}px)`;
+}
+function syncStepState() {
+  tabBtns.forEach((b, k) => {
+    b.classList.toggle("is-done", doneSteps.has(k));
+    if (k === cur) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+  });
+  progressFill.style.width = Math.round((doneSteps.size / SCENES.length) * 100) + "%";
+  prevBtn.disabled = cur <= 0;
+  nextBtn.disabled = cur >= SCENES.length - 1;
+  nextBtn.classList.toggle("ready", doneSteps.has(cur) && cur < SCENES.length - 1);
+}
+
+const cue = document.createElement("div");
+cue.className = "next-cue"; cue.setAttribute("aria-hidden", "true");
+cue.innerHTML = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+document.body.appendChild(cue);
+function placeCue() {
+  const b = tabBtns[cur + 1]; if (!b) return;
+  const r = b.getBoundingClientRect();
+  cue.style.left = (r.left + r.width / 2 - 12) + "px";
+  cue.style.top = (r.bottom + 10) + "px";
+}
+function showCue() { if (cur >= SCENES.length - 1) return; placeCue(); cue.classList.add("on"); }
+function hideCue() { cue.classList.remove("on"); }
+addEventListener("resize", () => { moveThumb(); if (cue.classList.contains("on")) placeCue(); });
+
+function renderRows(rows) {
+  const host = $("#rows"); host.innerHTML = "";
+  rowEls = rows.map(r => {
+    const d = document.createElement("div"); d.className = "row";
+    d.innerHTML = `<span class="row-k">${r.k}</span><span class="row-v ${r.tone || "idle"}">${r.v}</span>`;
+    host.appendChild(d);
+    return d.querySelector(".row-v");
+  });
+}
+function patchRow(i, v, tone) {
+  const el = rowEls[i]; if (!el) return;
+  el.textContent = v; el.className = "row-v " + (tone || "idle");
+}
+function renderLegend(items) {
+  $("#legend").innerHTML = items.map(([c, t]) => `<span class="lg"><i style="background:${c}"></i>${t}</span>`).join("");
+}
+
+function finishStep() {
+  primaryAction = null;
+  actBtn.disabled = true;
+  actLabel.textContent = SCENES[cur].done;
+  doneSteps.add(cur);
+  if (window.OncoLab) {
+    window.OncoLab.markStepDone(LAB_ID, cur, SCENES.length);
+    window.OncoLab.showToast(stage, SCENES[cur].toast, SCENES[cur].toastTone);
+  }
+  syncStepState();
+  showCue();
+}
+function celebrate() {
+  if (labDone) return;
+  labDone = true;
+  if (window.OncoLab) window.OncoLab.markLabDone(LAB_ID, SCENES.length);
+  for (let i = 0; i < SCENES.length; i++) doneSteps.add(i);
+  syncStepState();
+  finishEl.hidden = false;
+  requestAnimationFrame(() => finishEl.classList.add("on"));
+  if (!RED && window.OncoLab) window.OncoLab.confettiBurst($("#confetti"), 3400);
+  setTimeout(() => { const b = finishEl.querySelector(".finish-actions .btn"); if (b) b.focus(); }, 160);
+}
+function closeFinish() { finishEl.classList.remove("on"); finishEl.hidden = true; }
+
+// Shared SVG chart coordinates
+const X0 = 96, X1 = 918, Y0 = 382, Y1 = 78;
+const xOf = d => X0 + ((d - 10) / 170) * (X1 - X0);
+const yOf = p => Y0 - (p / 100) * (Y0 - Y1);
+
+let markerLine, effDot, toxDot, effPill, toxPill, zoneBanner;
+
+function buildChart() {
+  const svg = mk("svg", { viewBox: "0 0 1000 470", role: "img", "aria-label": "Therapeutic window chart plotting tumor control versus side effects" });
+
+  // Optimal window band (65..100 mg)
+  svg.appendChild(mk("rect", {
+    x: xOf(65), y: Y1, width: xOf(100) - xOf(65), height: Y0 - Y1,
+    fill: "rgb(143 210 122 / .075)", rx: 6,
+  }));
+  svg.appendChild(mk("text", {
+    x: (xOf(65) + xOf(100)) / 2, y: Y1 - 16, "text-anchor": "middle",
+    "font-size": 12, "font-weight": 600, fill: C.accent,
+  })).textContent = "Optimal window";
+
+  // Horizontal grid lines
+  [0, 25, 50, 75, 100].forEach(p => {
+    const y = yOf(p);
+    svg.appendChild(mk("line", { x1: X0, y1: y, x2: X1, y2: y, stroke: p === 0 ? C.soft : C.hair, "stroke-width": 1 }));
+    const t = mk("text", { x: X0 - 12, y: y + 4, "text-anchor": "end", class: "tick" });
+    t.textContent = p + "%";
+    svg.appendChild(t);
+  });
+
+  // Dose axis ticks
+  [20, 40, 80, 120, 160].forEach(d => {
+    const x = xOf(d);
+    const t = mk("text", { x, y: Y0 + 24, "text-anchor": "middle", class: "tick" });
+    t.textContent = d + " mg";
+    svg.appendChild(t);
+  });
+  svg.appendChild(mk("text", { x: xOf(160), y: Y0 + 44, "text-anchor": "middle", "font-size": 11, fill: C.danger })).textContent = "MTD (old rule)";
+  svg.appendChild(mk("text", { x: xOf(80), y: Y0 + 44, "text-anchor": "middle", "font-size": 11, fill: C.accent })).textContent = "OBD (sweet spot)";
+
+  // Curves
+  let effPath = "", toxPath = "";
+  for (let d = 10; d <= 180; d += 2) {
+    const cmd = d === 10 ? "M" : "L";
+    effPath += `${cmd}${xOf(d).toFixed(1)},${yOf(efficacyAt(d)).toFixed(1)} `;
+    toxPath += `${cmd}${xOf(d).toFixed(1)},${yOf(toxicityAt(d)).toFixed(1)} `;
+  }
+  svg.appendChild(mk("path", { d: effPath, fill: "none", stroke: C.accent, "stroke-width": 3.5, "stroke-linecap": "round" }));
+  svg.appendChild(mk("path", { d: toxPath, fill: "none", stroke: C.danger, "stroke-width": 3.5, "stroke-linecap": "round" }));
+
+  // Vertical dose marker
+  markerLine = mk("line", { x1: xOf(80), y1: Y1, x2: xOf(80), y2: Y0, stroke: C.warn, "stroke-width": 2, "stroke-dasharray": "5 5" });
+  svg.appendChild(markerLine);
+  effDot = mk("circle", { r: 8, fill: C.accent, stroke: css("--bg"), "stroke-width": 2.5 });
+  toxDot = mk("circle", { r: 8, fill: C.danger, stroke: css("--bg"), "stroke-width": 2.5 });
+  svg.appendChild(effDot);
+  svg.appendChild(toxDot);
+
+  effPill = mk("text", { "font-size": 13, "font-weight": 600, fill: C.accent });
+  toxPill = mk("text", { "font-size": 13, "font-weight": 600, fill: C.danger });
+  svg.appendChild(effPill);
+  svg.appendChild(toxPill);
+
+  zoneBanner = mk("text", { x: (X0 + X1) / 2, y: 452, "text-anchor": "middle", "font-size": 14, "font-weight": 500, fill: C.ink });
+  svg.appendChild(zoneBanner);
+
+  return svg;
+}
+
+function updateDose(d) {
+  const eff = efficacyAt(d), tox = toxicityAt(d);
+  const x = xOf(d);
+  slider.value = String(d);
+  doseOut.textContent = d + " mg";
+  markerLine.setAttribute("x1", String(x));
+  markerLine.setAttribute("x2", String(x));
+  effDot.setAttribute("cx", String(x));
+  effDot.setAttribute("cy", String(yOf(eff)));
+  toxDot.setAttribute("cx", String(x));
+  toxDot.setAttribute("cy", String(yOf(tox)));
+
+  const anchor = d > 135 ? "end" : "start";
+  const dx = d > 135 ? -13 : 13;
+  effPill.setAttribute("x", String(x + dx));
+  effPill.setAttribute("y", String(Math.max(Y1 + 18, yOf(eff) - 10)));
+  effPill.setAttribute("text-anchor", anchor);
+  effPill.textContent = `Control ${eff}%`;
+
+  toxPill.setAttribute("x", String(x + dx));
+  toxPill.setAttribute("y", String(Math.min(Y0 - 8, yOf(tox) + 20)));
+  toxPill.setAttribute("text-anchor", anchor);
+  toxPill.textContent = `Side effects ${tox}%`;
+
+  let zone = "Optimal window", zTone = "ok", feel = "Strong control, livable day-to-day";
+  if (d < 50) { zone = "Under-dosed"; zTone = "warn"; feel = "Mild side effects, weak tumor control"; }
+  else if (d >= 125) { zone = "Over-toxic (MTD zone)"; zTone = "bad"; feel = "Minimal extra benefit, heavy side effects"; }
+  else if (d >= 100) { zone = "Upper margin"; zTone = "warn"; feel = "Side effects climbing faster than benefit"; }
+
+  zoneBanner.textContent = `${d} mg · ${zone} — ${feel}`;
+  patchRow(0, `${eff}%`, eff >= 75 ? "ok" : "warn");
+  patchRow(1, `${tox}%`, tox >= 50 ? "bad" : tox >= 25 ? "warn" : "ok");
+  patchRow(2, zone, zTone);
+}
+
+slider.addEventListener("input", () => updateDose(Number(slider.value)));
+
+function replay(el) { el.classList.remove("rise"); void el.offsetWidth; el.classList.add("rise"); }
+function go(i) {
+  const n = SCENES.length;
+  cur = Math.max(0, Math.min(n - 1, i));
+  const S = SCENES[cur];
+  hideCue(); closeFinish(); labDone = false;
+  $("#kicker").textContent = `Step ${cur + 1} of ${n} · ${S.label}`;
+  $("#title").innerHTML = `${S.titleA}<br><span class="beat">${S.titleB}</span>`;
+  $("#lede").textContent = S.lede;
+  $("#short").textContent = S.short;
+  $("#note").textContent = S.note;
+  $("#facts").innerHTML = S.facts.map(f => `<li>${f}</li>`).join("");
+  if (window.OncoLab) window.OncoLab.renderCitations($("#citations"), S.citations, $("#citeCount"));
+  $("#more").open = false;
+  actLabel.textContent = S.action;
+  actBtn.disabled = false;
+  renderRows([
+    { k: "Tumor control", v: "0%", tone: "idle" },
+    { k: "Side effects", v: "0%", tone: "idle" },
+    { k: "Zone", v: "—", tone: "idle" },
+  ]);
+  renderLegend(S.legend);
+  $("#hint").textContent = S.hint;
+  replay($(".figure-head"));
+  syncStepState();
+  requestAnimationFrame(moveThumb);
+
+  stage.innerHTML = "";
+  stage.appendChild(buildChart());
+  updateDose(S.defaultDose);
+
+  if (cur === 0) primaryAction = () => { updateDose(80); finishStep(); };
+  else if (cur === 1) primaryAction = () => { updateDose(20); finishStep(); };
+  else if (cur === 2) primaryAction = () => { updateDose(160); finishStep(); };
+  else primaryAction = () => { updateDose(80); finishStep(); celebrate(); };
+}
+
+actBtn.addEventListener("click", () => { if (primaryAction) primaryAction(); });
+prevBtn.addEventListener("click", () => go(cur - 1));
+nextBtn.addEventListener("click", () => go(cur + 1));
+$("#reset").addEventListener("click", () => go(0));
+$("#again").addEventListener("click", () => { closeFinish(); go(0); });
+finishEl.addEventListener("click", e => { if (e.target === finishEl) closeFinish(); });
+if (window.OncoLab) {
+  window.OncoLab.bindShortcuts({
+    onEscape: () => { if (!finishEl.hidden) closeFinish(); },
+    onNext: () => go(cur + 1),
+    onPrev: () => go(cur - 1),
+    onAct: () => { if (primaryAction) primaryAction(); },
+    onMore: () => { const m = $("#more"); m.open = !m.open; },
+    onReset: () => go(0),
+  });
+}
+
+go(0);
+</script>
+</body>
+</html>
